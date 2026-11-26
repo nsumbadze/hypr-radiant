@@ -11,7 +11,9 @@ namespace hypr_radiant {
 
 enum class ChromePreset { Radiant,
     Native,
-    Flat };
+    Flat,
+    /// Drawn the way Omarchy's own shell draws its panels. See ShellStyle.hpp.
+    Omarchy };
 enum class EffectsMode { Auto,
     On,
     Off };

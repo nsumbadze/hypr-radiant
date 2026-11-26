@@ -28,6 +28,9 @@ struct MonitorSnapshot {
     RadiantGeometry geometry;
     std::int64_t  activeWorkspaceId = -1;
     std::string   activeWorkspaceName;
+    /// The block of ten workspace IDs Omarchy assigned this monitor, or -1 when workspaces are
+    /// numbered globally. See overview/MonitorWorkspaces.hpp.
+    std::int64_t  workspaceBlock    = -1;
 };
 
 struct WorkspaceSnapshot {

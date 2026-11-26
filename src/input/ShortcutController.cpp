@@ -4,6 +4,7 @@
 #include <hyprland/src/event/EventBus.hpp>
 
 #include <algorithm>
+#include <array>
 #include <cctype>
 #include <string_view>
 #include <utility>
@@ -11,8 +12,12 @@
 namespace {
 
 constexpr std::string_view DEFAULT_MODIFIERS = "SUPER";
-constexpr std::string_view DEFAULT_KEY       = "A";
 constexpr std::string_view DEFAULT_HANDLER   = "radiant:toggle";
+
+// Tried in order; the first key the config has not already claimed wins. Omarchy 4.5 binds
+// SUPER+A to "Select all", so the overview falls back to SUPER+R there instead of going without
+// a keyboard shortcut.
+constexpr std::array<std::string_view, 2> DEFAULT_KEYS = {"A", "R"};
 
 bool keysEqual(std::string_view left, std::string_view right) {
     return std::ranges::equal(left, right, [](unsigned char lhs, unsigned char rhs) {
@@ -51,24 +56,27 @@ void ShortcutController::installBinding() {
         return;
 
     const auto modifiers = g_pKeybindManager->stringToModMask(std::string{DEFAULT_MODIFIERS});
-    const auto conflict  = std::ranges::any_of(g_pKeybindManager->m_keybinds, [modifiers](const auto& binding) {
-        return binding && binding->enabled && binding->modmask == modifiers && binding->keycode == 0 && binding->submap.name.empty() &&
-              keysEqual(binding->key, DEFAULT_KEY);
-    });
+    const auto isBound   = [modifiers](std::string_view key) {
+        return std::ranges::any_of(g_pKeybindManager->m_keybinds, [modifiers, key](const auto& binding) {
+            return binding && binding->enabled && binding->modmask == modifiers && binding->keycode == 0 && binding->submap.name.empty() &&
+                  keysEqual(binding->key, key);
+        });
+    };
 
-    if (conflict) {
-        log::warn("SUPER+A is already bound; leaving the existing shortcut unchanged");
+    const auto key = std::ranges::find_if_not(DEFAULT_KEYS, isBound);
+    if (key == DEFAULT_KEYS.end()) {
+        log::warn("SUPER+A and SUPER+R are already bound; leaving the existing shortcuts unchanged");
         return;
     }
 
     m_binding = g_pKeybindManager->addKeybind(SKeybind{
-        .key            = std::string{DEFAULT_KEY},
+        .key            = std::string{*key},
         .modmask     = modifiers,
         .handler        = std::string{DEFAULT_HANDLER},
         .description = "Radiant overview",
         .hasDescription = true,
     });
-    log::info("registered default SUPER+A shortcut");
+    log::info("registered default {}+{} shortcut", DEFAULT_MODIFIERS, *key);
 }
 
 void ShortcutController::removeBinding() {

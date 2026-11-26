@@ -1,4 +1,5 @@
 #include <hypr-radiant/RadiantState.hpp>
+#include <hypr-radiant/overview/MonitorWorkspaces.hpp>
 #include <hypr-radiant/overview/SearchPanelGeometry.hpp>
 #include <hypr-radiant/overview/WorkspaceWallLayout.hpp>
 
@@ -39,6 +40,116 @@ WorkspaceWallOptions stageOptions() {
         .windowInset  = 16.0,
         .focusedStage = true,
     };
+}
+
+// Two monitors the way Omarchy 4.5 sets them up: DP-1 owns block 0 (workspaces 1-10) and HDMI-A-2
+// owns block 1 (11-20), each showing its own as 1-10.
+RadiantState blockState() {
+    RadiantState state;
+    state.monitors.push_back({.id = 0, .name = "DP-1", .geometry = {.size = {.width = 2560, .height = 1440}},
+        .activeWorkspaceId = 3, .activeWorkspaceName = "3", .workspaceBlock = 0});
+    state.monitors.push_back({.id = 1, .name = "HDMI-A-2", .geometry = {.size = {.width = 2560, .height = 1440}},
+        .activeWorkspaceId = 11, .activeWorkspaceName = "11", .workspaceBlock = 1});
+    state.workspaces.push_back({.id = 1, .name = "1", .monitorId = 0});
+    state.workspaces.push_back({.id = 3, .name = "3", .monitorId = 0});
+    state.workspaces.push_back({.id = 11, .name = "11", .monitorId = 1});
+    return state;
+}
+
+std::vector<std::int64_t> workspaceIds(const WorkspaceWallFrame& frame) {
+    std::vector<std::int64_t> ids;
+    for (const auto& workspace : frame.workspaces)
+        ids.push_back(workspace.workspaceId);
+    return ids;
+}
+
+void monitorWorkspaceBlocksAreParsedFromOmarchyState() {
+    const auto blocks = parseMonitorWorkspaceBlocks("0\tDP-1\tDell Inc. DELL S2722DGM 2LP92P3\n1\tHDMI-A-2\tDell Inc. DELL S2722DGM 90K92P3\n"
+                                                "2\t\tUnplugged Monitor\nnot a row\nx\tDP-9\tBad block\n");
+    assert(blocks.size() == 2);
+    assert(blocks.at("DP-1") == 0);
+    assert(blocks.at("HDMI-A-2") == 1);
+
+    assert(blockOfWorkspace(10) == 0 && blockOfWorkspace(11) == 1);
+    assert(slotOfWorkspace(11) == 1 && slotOfWorkspace(20) == 10);
+    assert(workspaceNumber(11, 1) == 1 && workspaceNumber(11, -1) == 11);
+    assert(workspaceForNumber(3, 1) == 13 && workspaceForNumber(3, -1) == 3);
+}
+
+void blockMonitorOffersOnlyItsOwnSlots() {
+    const auto state = blockState();
+
+    // The second monitor used to be offered 2 and 4-10, the first monitor's slots, and a create
+    // target of 12 only by accident of 11 being the highest ID anywhere.
+    const auto second = WorkspaceWallLayout{}.compute(state, state.monitors.at(1), {.width = 2560, .height = 1440}, stageOptions());
+    assert((workspaceIds(second) == std::vector<std::int64_t>{11, 12}));
+    assert(second.workspaces.at(0).number == 1 && second.workspaces.at(0).active);
+    assert(second.workspaces.at(1).number == 2 && second.workspaces.at(1).createTarget);
+    assert(second.stage.workspaceId == 11 && second.stage.number == 1);
+
+    // The first monitor keeps the hole at 2 reachable and creates 4, inside its own block, rather
+    // than 12, which belongs to the other monitor.
+    const auto first = WorkspaceWallLayout{}.compute(state, state.monitors.at(0), {.width = 2560, .height = 1440}, stageOptions());
+    assert((workspaceIds(first) == std::vector<std::int64_t>{1, 2, 3, 4}));
+    assert(first.workspaces.back().createTarget);
+}
+
+void blockMonitorListsGuestsAfterItsOwnAndStopsWhenFull() {
+    auto state = blockState();
+    // Workspace 25 belongs to an unplugged monitor's block and landed on DP-1.
+    state.workspaces.push_back({.id = 25, .name = "25", .monitorId = 0});
+    const auto guest = WorkspaceWallLayout{}.compute(state, state.monitors.at(0), {.width = 2560, .height = 1440}, stageOptions());
+    assert((workspaceIds(guest) == std::vector<std::int64_t>{1, 2, 3, 25, 4}));
+    assert(guest.workspaces.at(3).number == 5);
+
+    for (std::int64_t id = 12; id <= 20; ++id)
+        state.workspaces.push_back({.id = id, .name = std::to_string(id), .monitorId = 1});
+    const auto full = WorkspaceWallLayout{}.compute(state, state.monitors.at(1), {.width = 2560, .height = 1440}, stageOptions());
+    assert(full.workspaces.size() == 10);
+    assert(std::ranges::none_of(full.workspaces, &WorkspaceCard::createTarget));
+}
+
+void blockMonitorShapesEveryWorkspaceView() {
+    const auto state = blockState();
+
+    auto carousel     = stageOptions();
+    carousel.focusedStage = false;
+    carousel.carousel     = true;
+    const auto strip = WorkspaceWallLayout{}.compute(state, state.monitors.at(1), {.width = 2560, .height = 1440}, carousel);
+    assert((workspaceIds(strip) == std::vector<std::int64_t>{11, 12}));
+    assert(strip.workspaces.back().createTarget);
+
+    // The wall pads to its minimum slot count inside the block instead of counting from 1.
+    const auto wall = WorkspaceWallLayout{}.compute(state, state.monitors.at(1), {.width = 2560, .height = 1440});
+    assert((workspaceIds(wall) == std::vector<std::int64_t>{11, 12, 13, 14, 15, 16}));
+    assert(wall.workspaces.front().number == 1 && wall.workspaces.back().number == 6);
+}
+
+void shelfHeadingAndFooterMakeRoomWithoutMovingAnythingElse() {
+    const auto state = blockState();
+    const RadiantSize size{.width = 2560, .height = 1440};
+    const auto plain = WorkspaceWallLayout{}.compute(state, state.monitors.at(1), size, stageOptions());
+
+    auto options = stageOptions();
+    options.railHeaderHeight = 44.0;
+    options.railFooterHeight = 22.0;
+    const auto roomy = WorkspaceWallLayout{}.compute(state, state.monitors.at(1), size, options);
+
+    // The shelf grows by exactly the reserved room, the cards drop below the heading and the
+    // stage gives up the same height from its top edge.
+    assert(roomy.rail.bounds.y == plain.rail.bounds.y);
+    assert(roomy.rail.bounds.height == plain.rail.bounds.height + 66.0);
+    assert(roomy.workspaces.size() == plain.workspaces.size());
+    for (std::size_t index = 0; index < roomy.workspaces.size(); ++index) {
+        assert(roomy.workspaces[index].rect.y == plain.workspaces[index].rect.y + 44.0);
+        assert(roomy.workspaces[index].rect.x == plain.workspaces[index].rect.x);
+        assert(roomy.workspaces[index].rect.height == plain.workspaces[index].rect.height);
+    }
+    assert(roomy.stage.bounds.y == plain.stage.bounds.y + 66.0);
+    assert(roomy.stage.bounds.height == plain.stage.bounds.height - 66.0);
+    assert(roomy.stage.bounds.y + roomy.stage.bounds.height == plain.stage.bounds.y + plain.stage.bounds.height);
+    const auto& lastCard = roomy.workspaces.back().rect;
+    assert(lastCard.y + lastCard.height + 22.0 < roomy.rail.bounds.y + roomy.rail.bounds.height);
 }
 
 void gridLayoutFillsMinimumSlots() {
@@ -599,6 +710,11 @@ void scalesOnlySpacingMetrics() {
 } // namespace
 
 int main() {
+    monitorWorkspaceBlocksAreParsedFromOmarchyState();
+    blockMonitorOffersOnlyItsOwnSlots();
+    blockMonitorListsGuestsAfterItsOwnAndStopsWhenFull();
+    blockMonitorShapesEveryWorkspaceView();
+    shelfHeadingAndFooterMakeRoomWithoutMovingAnythingElse();
     gridLayoutFillsMinimumSlots();
     polishedDefaultsLeaveBreathingRoom();
     focusedStageUsesRealWorkspacesPlusEmptyNext();

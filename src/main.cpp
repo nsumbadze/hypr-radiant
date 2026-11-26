@@ -44,14 +44,14 @@ void resetPluginState() {
     g_pluginHandle = nullptr;
 }
 
-int invokeLuaPluginMethod(const char* name, PluginMethod method) {
+int invokeLuaPluginMethod(const char* name, PluginMethod method, const std::string& args = {}) {
     try {
         if (!g_plugin) {
             hypr_radiant::log::warn("{} ignored because hypr-radiant is not initialized", name);
             return 0;
         }
 
-        const auto result = (g_plugin.get()->*method)("");
+        const auto result = (g_plugin.get()->*method)(args);
         if (!result.success)
             hypr_radiant::log::warn("{} failed: {}", name, result.error);
     } catch (const std::exception& error) {
@@ -77,6 +77,27 @@ int luaClose(lua_State*) {
 
 int luaPreferences(lua_State*) {
     return invokeLuaPluginMethod("hl.plugin.radiant.preferences", &hypr_radiant::RadiantPlugin::preferences);
+}
+
+// `hyprctl dispatch radiant:*` is unavailable under the Lua config engine, where hyprctl evaluates
+// its argument as Lua instead of looking up a dispatcher name. Every dispatcher therefore needs a
+// Lua twin, or it cannot be bound or scripted on a Lua setup such as Omarchy 4.5.
+int luaApp(lua_State*) {
+    return invokeLuaPluginMethod("hl.plugin.radiant.app", &hypr_radiant::RadiantPlugin::showApplication);
+}
+
+// The shelf modes are separate functions so the plugin does not need Lua headers, which would tie
+// the build to whichever Lua version a given Hyprland release happens to link, to read an argument.
+int luaShelf(lua_State*) {
+    return invokeLuaPluginMethod("hl.plugin.radiant.shelf", &hypr_radiant::RadiantPlugin::shelf, "toggle");
+}
+
+int luaShelfShow(lua_State*) {
+    return invokeLuaPluginMethod("hl.plugin.radiant.shelf_show", &hypr_radiant::RadiantPlugin::shelf, "show");
+}
+
+int luaShelfHide(lua_State*) {
+    return invokeLuaPluginMethod("hl.plugin.radiant.shelf_hide", &hypr_radiant::RadiantPlugin::shelf, "hide");
 }
 
 int luaStatus(lua_State*) {
@@ -178,9 +199,9 @@ void RadiantPlugin::initialize() {
         .shelfScroll = [this](bool reveal) { m_overlay.setWorkspaceShelfVisible(reveal); },
         .searchActive = [this] { return m_overlay.searchActive(); },
         .openSearch = [this] { m_overlay.beginSearch(); },
-        .jump = [this](std::int64_t workspaceId) {
+        .jump = [this](std::int64_t number) {
             if (!m_overlay.preferencesVisible())
-                activate({.type = OverviewTargetType::Workspace, .workspaceId = workspaceId}, "number activation"); },
+                activate(m_overlay.workspaceTargetForNumber(number), "number activation"); },
         .close            = [this] {
             const auto wasActive = m_overlay.active();
             m_overlay.clearSearchOrHide();
@@ -529,19 +550,24 @@ APICALL EXPORT PLUGIN_DESCRIPTION_INFO PLUGIN_INIT(HANDLE handle) {
         && HyprlandAPI::addLuaFunction(g_pluginHandle, "radiant", "open", luaOpen)
         && HyprlandAPI::addLuaFunction(g_pluginHandle, "radiant", "close", luaClose)
         && HyprlandAPI::addLuaFunction(g_pluginHandle, "radiant", "preferences", luaPreferences)
+        && HyprlandAPI::addLuaFunction(g_pluginHandle, "radiant", "app", luaApp)
+        && HyprlandAPI::addLuaFunction(g_pluginHandle, "radiant", "shelf", luaShelf)
+        && HyprlandAPI::addLuaFunction(g_pluginHandle, "radiant", "shelf_show", luaShelfShow)
+        && HyprlandAPI::addLuaFunction(g_pluginHandle, "radiant", "shelf_hide", luaShelfHide)
         && HyprlandAPI::addLuaFunction(g_pluginHandle, "radiant", "status", luaStatus);
 
-    if (!allLuaFunctionsRegistered) {
-        resetPluginState();
-        throw std::runtime_error{"hypr-radiant: failed to register Lua functions"};
-    }
+    // Hyprland only accepts Lua callbacks when its Lua config engine is active. A legacy .conf
+    // setup has no engine, so registration fails there without meaning the plugin is broken: the
+    // dispatchers above still serve every keybind. Treat that as a warning instead of ejecting.
+    if (!allLuaFunctionsRegistered)
+        hypr_radiant::log::warn("Lua functions unavailable; hl.plugin.radiant.* is disabled (dispatchers still work)");
 
     // A keybind can only target a dispatcher Hyprland already knows about. Installing it before the
     // plugin dispatchers made the default shortcut disappear during plugin startup and config
     // reloads on Hyprland 0.56.
     g_plugin->installDefaultShortcut();
 
-    hypr_radiant::log::info("loaded; overview dispatchers and Lua functions registered");
+    hypr_radiant::log::info("loaded; overview dispatchers registered{}", allLuaFunctionsRegistered ? " with Lua functions" : "");
 
     return {
         .name        = PLUGIN_NAME,

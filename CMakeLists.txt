@@ -31,9 +31,12 @@ if(HYPR_RADIANT_BUILD_PLUGIN)
     if(HYPRLAND_VERSION VERSION_GREATER_EQUAL "0.56")
         set(HYPR_RADIANT_HYPRLAND_STATE_API 1)
         set(HYPR_RADIANT_HYPRLAND_LOGGER_NEEDS_ENV_STUB 0)
+        # renderText() takes a font weight from 0.56 on; older releases draw regular text only.
+        set(HYPR_RADIANT_HYPRLAND_TEXT_WEIGHT 1)
     else()
         set(HYPR_RADIANT_HYPRLAND_STATE_API 0)
         set(HYPR_RADIANT_HYPRLAND_LOGGER_NEEDS_ENV_STUB 1)
+        set(HYPR_RADIANT_HYPRLAND_TEXT_WEIGHT 0)
     endif()
 
     if(HYPRLAND_VERSION VERSION_GREATER_EQUAL "0.55.4")
@@ -83,6 +86,7 @@ if(HYPR_RADIANT_BUILD_PLUGIN)
         src/render/ChromeStyle.cpp
         src/config/OmarchyPalette.cpp
         src/config/Preferences.cpp
+        src/config/ShellTokens.cpp
         src/input/GestureController.cpp
         src/input/KeyboardAction.cpp
         src/input/SwipeTracker.cpp
@@ -90,6 +94,8 @@ if(HYPR_RADIANT_BUILD_PLUGIN)
         src/input/InputController.cpp
         src/main.cpp
         src/render/OverlayRenderer.cpp
+        src/render/OverlayRendererShell.cpp
+        src/render/ShellStyle.cpp
         src/input/OpeningInputGuard.cpp
         src/input/ShortcutController.cpp
         src/overview/SearchMatcher.cpp
@@ -118,6 +124,7 @@ if(HYPR_RADIANT_BUILD_PLUGIN)
         PRIVATE
             HYPR_RADIANT_HYPRLAND_STATE_API=${HYPR_RADIANT_HYPRLAND_STATE_API}
             HYPR_RADIANT_HYPRLAND_CONFIG_VALUE_BASE=${HYPR_RADIANT_HYPRLAND_CONFIG_VALUE_BASE}
+            HYPR_RADIANT_HYPRLAND_TEXT_WEIGHT=${HYPR_RADIANT_HYPRLAND_TEXT_WEIGHT}
     )
 
     hypr_radiant_enable_warnings(hypr-radiant)
@@ -211,6 +218,7 @@ if(BUILD_TESTING)
             src/config/Color.cpp
             src/config/Config.cpp
             src/config/OmarchyPalette.cpp
+            src/config/ShellTokens.cpp
             src/render/ChromeStyle.cpp
         )
 
@@ -298,6 +306,20 @@ if(BUILD_TESTING)
     hypr_radiant_enable_warnings(hypr-radiant-omarchy-palette-tests)
     hypr_radiant_enable_sanitizers(hypr-radiant-omarchy-palette-tests)
     add_test(NAME hypr-radiant-omarchy-palette-tests COMMAND hypr-radiant-omarchy-palette-tests)
+
+    add_executable(hypr-radiant-shell-style-tests
+        tests/ShellStyleTest.cpp
+        src/config/Color.cpp
+        src/config/OmarchyPalette.cpp
+        src/config/ShellTokens.cpp
+        src/render/ShellStyle.cpp
+    )
+    target_include_directories(hypr-radiant-shell-style-tests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/include)
+    target_compile_features(hypr-radiant-shell-style-tests PRIVATE cxx_std_23)
+    target_compile_options(hypr-radiant-shell-style-tests PRIVATE -UNDEBUG)
+    hypr_radiant_enable_warnings(hypr-radiant-shell-style-tests)
+    hypr_radiant_enable_sanitizers(hypr-radiant-shell-style-tests)
+    add_test(NAME hypr-radiant-shell-style-tests COMMAND hypr-radiant-shell-style-tests)
 
     add_executable(hypr-radiant-preferences-tests
         tests/PreferencesTest.cpp

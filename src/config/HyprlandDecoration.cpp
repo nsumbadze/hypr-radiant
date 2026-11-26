@@ -14,6 +14,7 @@ class HyprlandDecorationReader::Impl {
     CConfigValue<Config::INTEGER>             borderSize{"general:border_size"};
     CConfigValue<Config::IComplexConfigValue> activeBorder{"general:col.active_border"};
     CConfigValue<Config::IComplexConfigValue> inactiveBorder{"general:col.inactive_border"};
+    CConfigValue<Config::INTEGER>             animations{"animations:enabled"};
 #endif
 };
 
@@ -67,6 +68,14 @@ std::optional<NativeDecoration> HyprlandDecorationReader::read() const {
 #else
     return std::nullopt;
 #endif
+}
+
+bool HyprlandDecorationReader::animationsEnabled() const {
+#if HYPR_RADIANT_HYPRLAND_CONFIG_VALUE_BASE
+    if (m_impl && m_impl->animations.good())
+        return *m_impl->animations != 0;
+#endif
+    return true;
 }
 
 } // namespace hypr_radiant

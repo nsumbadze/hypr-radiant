@@ -18,7 +18,7 @@ move between workspaces without leaving the overview.
 
 - Omarchy 4 “Quattro”, or another Hyprland installation with the same development stack
 - Hyprland 0.55.2 through 0.56.2, with development headers matching the compositor you run
-- `hyprpm`
+- `hyprpm`, where the distribution ships it (Omarchy 4.5 does not; see [Install](#install))
 - CMake 3.25 or newer
 - A C++23 compiler
 - `pkg-config`
@@ -29,8 +29,8 @@ Hyprland plugins also link directly to compositor libraries such as Aquamarine a
 hyprutils. Rebuild the plugin after every Hyprland or compositor-library upgrade,
 even when the Hyprland version string itself did not change.
 
-The Quattro compatibility target is Hyprland 0.56.2 with Aquamarine 0.14.x,
-hyprutils 0.14.x, hyprgraphics 0.5.x, and hyprlang 0.6.x. Confirm the installed
+The Quattro compatibility target is Hyprland 0.56.2 with Aquamarine 0.14.x or
+0.15.x (Omarchy 4.5), hyprutils 0.14.x, hyprgraphics 0.5.x, and hyprlang 0.6.x. Confirm the installed
 stack before building:
 
 ```sh
@@ -45,6 +45,11 @@ that release; other supported builds compile the current source against their
 own matching headers.
 
 ## Install
+
+Omarchy 4.5 packages Hyprland without `hyprpm`. If `command -v hyprpm` prints
+nothing, skip this section: build the plugin as described in
+[Building it yourself](#building-it-yourself) and load the resulting module from
+`~/.config/hypr/autostart.lua`.
 
 `hyprpm` needs superuser rights the first time, since it creates
 `/var/cache/hyprpm/` and installs matching Hyprland headers. Make sure `sudo` or
@@ -108,8 +113,13 @@ hyprpm reload
 Press `SUPER+A` to open or close the overview. A three-finger swipe up opens it
 and a swipe down closes it.
 
-The plugin leaves an existing `SUPER+A` binding untouched. To use a different
-shortcut on Quattro, add this after Omarchy's defaults in `hyprland.lua`:
+Omarchy 4.5 binds `SUPER+A` to "Select all". The plugin never replaces an
+existing binding, so when `SUPER+A` is taken it registers `SUPER+R` instead. If
+both are bound, it registers neither. `hyprctl binds | grep -B6 "Radiant overview"`
+shows which key is active.
+
+To use a different shortcut on Quattro, add this after Omarchy's defaults in
+`hyprland.lua`:
 
 ```lua
 if hl.plugin.radiant then
@@ -143,8 +153,21 @@ bind = SUPER, TAB, exec, hyprctl dispatch radiant:toggle
 | `radiant:shelf show\|hide\|toggle` | Control the workspace shelf |
 | `radiant:status` | Notification with the current state, for debugging |
 
-On Quattro, the equivalent Lua functions are `hl.plugin.radiant.toggle()`,
-`open()`, `close()`, `preferences()`, and `status()`.
+Under Hyprland's Lua config (Omarchy 4 Quattro), `hyprctl dispatch` evaluates Lua
+and cannot reach these dispatchers by name. Use the equivalent Lua functions
+instead: `hl.plugin.radiant.toggle()`, `open()`, `close()`, `preferences()`,
+`app()`, `shelf()`, `shelf_show()`, `shelf_hide()`, and `status()`. Bind them
+directly, or call them from a shell with `hyprctl eval`:
+
+```lua
+if hl.plugin.radiant then
+    o.bind("SUPER + ALT + A", "App Exposé", hl.plugin.radiant.app)
+end
+```
+
+```sh
+hyprctl eval 'hl.plugin.radiant.toggle()'
+```
 
 While it is open, swipe left or right to preview the next workspace. Set
 `gesture_enabled = false` if something else already owns that gesture.
@@ -158,7 +181,7 @@ Press `Ctrl+,` while the overview is open. The native Omarchy-style panel contro
 - In Stage, workspace bar: Config, Auto, Always, or Hidden
 - Arrow-key behavior: Config, List, or Spatial (independent of the window arrangement)
 - Default, Snap, Glitch, Lightcycle, Silk, Reduced, or Off overview animations
-- Appearance: Config, Radiant, Match desktop, or Square
+- Appearance: Config, Radiant, Match desktop, Square, or Omarchy
 - Any installed Omarchy theme for Radiant, without changing the desktop theme
 - App Exposé for the focused application
 
@@ -176,6 +199,37 @@ Radiant is using Square instead.
 The Appearance status also shows the effective corner shape, border width, and
 whether effects are on. Switching appearance keeps the current layout and window
 selection; clicking an already-selected option does not restart animations.
+Switching to or from Omarchy re-lays the Stage, because that appearance gives the
+workspace bar a heading and a slot track.
+
+### Omarchy appearance
+
+`chrome = omarchy`, or **Omarchy** in the Appearance row, paints the overview with the
+same rules as the panels of Omarchy 4.5's shell. Layouts, shortcuts, dragging and search
+work exactly as in the other appearances; only the drawing changes. It is opt-in:
+`chrome = auto` still resolves to Match desktop.
+
+| Part | Drawn as | Shell component it follows |
+| --- | --- | --- |
+| Workspace bar, settings | Opaque card with a 2px border in the theme's panel border colour | `Ui/KeyboardPanel.qml` |
+| Workspace bar heading | A dim caption over a semi-bold title | World Clock, `HeroTitle.qml` |
+| Workspace cards, window captions | Opaque tiles: the background stepped toward the foreground | World Clock, `CityRow.qml` |
+| Slot track | A 3px line with the occupied slots lit and a dot on the workspace on screen; ten slots on a monitor with a workspace block | World Clock, `DaylightStrip.qml` |
+| Window previews | Accent border on the selected one, the rest slightly dimmed with a hairline border | `plugins/image-picker` |
+| New workspace, settings options | Outlined buttons; the chosen option is filled and bold | `Ui/Button.qml` |
+| Search | A bordered list with a bare line of typing and accent text on the selected row | `plugins/menu` |
+| Key hints | A thin-bordered strip of small text | `Ui/PanelToolTip.qml` |
+
+It reads the active theme's `shell.toml` next to `colors.toml` (state fills and borders,
+panel, menu and tooltip colours, `font.base-size`, `spacing.scale`), so a theme that restyles
+the shell restyles the overview with it. Corners follow Hyprland's `decoration:rounding`.
+There is no blur, glow or shadow. With Motion left on Config it uses the shell's ease-out
+curve and does not animate at all while Hyprland's animations are off
+(`omarchy toggle animations`). Semi-bold text needs Hyprland 0.56 or newer; older releases
+draw the same layout in regular weight.
+
+The Stage is fully drawn this way. Wall, Carousel and Ribbon use the Omarchy backdrop,
+search, settings and key hints, with square, effect-free cards from the Square appearance.
 
 ### What the customization settings mean
 
@@ -185,9 +239,10 @@ selection; clicking an already-selected option does not restart animations.
 | Radiant | Radiant's original rounded appearance, with shadows, glow, and blur. |
 | Match desktop (`chrome = native`) | Uses Hyprland's corner radius, border thickness, and active/inactive border colors or gradients. Reads them when Radiant opens; effects are off by default. |
 | Square (`chrome = flat`) | Square corners, a 2-pixel accent border, and no shadows, glow, or blur by default. |
+| Omarchy (`chrome = omarchy`) | Drawn the way Omarchy 4.5's own shell draws its panels. See [Omarchy appearance](#omarchy-appearance). |
 | Workspace bar (previously Shelf) | The strip of workspace previews at the top of Stage. Auto reveals it on demand, Always keeps it visible, and Hidden prevents automatic reveals. The explicit `radiant:shelf` command still works. |
 | Arrow-key behavior (previously Navigation) | How arrow keys select windows. List follows window order; Spatial selects by window position, preferring the same row or column. It does not change the window arrangement. |
-| Config | Follow the corresponding Hyprland plugin option instead of a saved panel choice. |
+| Config | Follow the corresponding Hyprland plugin option instead of a saved panel choice. For Appearance the option defaults to `chrome = auto`, which matches the desktop on Omarchy and uses Radiant's own look elsewhere. |
 
 The configuration keys and saved values have **not** changed. For example, the
 panel's Match desktop choice still saves `chrome = native`. Explicit rounding,
@@ -261,7 +316,7 @@ With the keyboard:
   and `+ New`, wrapping at either end. Keyboard workspace navigation reveals an
   Auto shelf, including in List mode; `Enter` activates the selected card.
   `shelf = hidden` still prevents automatic reveals
-- `1`–`9` jump straight to a workspace
+- `1`–`9` and `0` (the tenth) jump straight to a workspace
 - Start typing to search windows by title or class
 - `/` opens search with every window listed, and types a slash once search is open,
   so window titles that contain a path stay searchable
@@ -373,11 +428,11 @@ plugin {
 | `layout` | `stage`, `workspace_wall`, `carousel`, or `ribbon` |
 | `background_color`, `foreground_color` | `auto` follows the Omarchy theme, or set them yourself |
 | `font_family` | Interface font |
-| `shortcut_enabled` | Register `SUPER+A` when it is not already bound |
+| `shortcut_enabled` | Register `SUPER+A`, or `SUPER+R` when `SUPER+A` is already bound |
 | `gesture_enabled` | Trackpad swipe capture |
 | `gesture_fingers` | `3` or `4` |
 | `gesture_distance` | Swipe travel in pixels, `120` to `800` |
-| `chrome` | `radiant`, `native`, or `flat`; Native mirrors Hyprland decoration values when the overview opens |
+| `chrome` | `auto` (default), `radiant`, `native`, `flat`, or `omarchy`. Auto is Native when an Omarchy theme is present and Radiant otherwise; Native mirrors Hyprland decoration values when the overview opens |
 | `rounding` | `-1` follows the preset, otherwise `0` to `40` |
 | `border_size` | `-1` follows the preset, otherwise `0` to `12` |
 | `border_color` | `auto` follows the preset, or use any supported colour string for selected borders |
@@ -394,6 +449,24 @@ can be read, the colours fall back to a neutral grey. The palette is re-read
 every time the overview or preferences open, so switching themes does not need
 a reload. Installed themes are discovered from Omarchy's stock and user theme
 directories.
+
+### Per-monitor workspaces on Omarchy 4.5
+
+Omarchy 4.5 gives every monitor its own workspaces 1–10. Hyprland still numbers
+them globally, so each monitor owns a block of ten IDs: 1–10 on the first, 11–20
+on the next. Radiant reads the assignment from
+`~/.local/state/omarchy/monitor-workspaces`, the same file the bar uses, and on a
+monitor listed there it:
+
+- offers only that monitor's ten slots, plus any workspace that is visiting from
+  an unplugged monitor, listed after the monitor's own
+- numbers cards, search results, and the shelf by slot, so the second monitor's
+  first workspace reads `1`, as it does in the bar
+- makes `1`–`9` and `0` jump to that slot on the monitor the selection is on
+- creates new workspaces in the first free slot of the monitor's own block, and
+  offers no `+ New` once all ten are in use
+
+Without that file, workspaces are numbered globally as before.
 
 ### Omarchy-native recipe
 
@@ -463,8 +536,8 @@ If the module was loaded from another path, unload that exact path first; Hyprla
 will not load the same plugin twice. Unloading is clean, so development builds can
 be replaced without restarting the compositor. Direct loading is temporary and
 does not survive a Hyprland restart; use the `hyprpm` installation and startup
-line above for persistent loading. While developing an uncommitted build, put its
-absolute path in Quattro's `~/.config/hypr/autostart.lua`:
+line above for persistent loading. Without `hyprpm` (Omarchy 4.5), or while
+developing an uncommitted build, put its absolute path in Quattro's `~/.config/hypr/autostart.lua`:
 
 ```lua
 o.exec_on_start("hyprctl plugin load /absolute/path/to/hypr-radiant/build/quattro/hypr-radiant.so")

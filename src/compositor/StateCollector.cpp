@@ -1,6 +1,7 @@
 #include <hypr-radiant/compositor/StateCollector.hpp>
 #include <hypr-radiant/HyprlandCompat.hpp>
 #include <hypr-radiant/Log.hpp>
+#include <hypr-radiant/overview/MonitorWorkspaces.hpp>
 
 #include <hyprland/src/Compositor.hpp>
 #include <hyprland/src/desktop/view/Window.hpp>
@@ -49,11 +50,16 @@ RadiantState StateCollector::collect() const {
         return state;
     }
 
+    // Read on every collection rather than cached: Omarchy rewrites the file whenever a monitor
+    // is plugged in, and a collection only happens when the overview opens or the desktop changes.
+    const auto workspaceBlocks = loadMonitorWorkspaceBlocks();
+
     for (const auto& monitor : HyprlandCompat::monitors()) {
         if (!HyprlandCompat::monitorExists(monitor))
             continue;
 
         const auto activeWorkspace = monitor->m_activeWorkspace;
+        const auto block           = workspaceBlocks.find(monitor->m_name);
 
         state.monitors.push_back({
             .id                  = monitorId(monitor),
@@ -61,6 +67,7 @@ RadiantState StateCollector::collect() const {
             .geometry            = geometryFrom(monitor->m_position, monitor->m_size),
             .activeWorkspaceId   = workspaceId(activeWorkspace),
             .activeWorkspaceName = valid(activeWorkspace) ? activeWorkspace->m_name : "",
+            .workspaceBlock      = block == workspaceBlocks.end() ? -1 : block->second,
         });
     }
 

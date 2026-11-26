@@ -30,6 +30,24 @@ double easedAnimationProgress(AnimationCurve curve, double linear, bool opening)
         // Quintic smoothstep has zero velocity and acceleration at both ends, producing the
         // restrained, polished motion expected from the quietest profile.
         return progress * progress * progress * (progress * (progress * 6.0 - 15.0) + 10.0);
+    case AnimationCurve::EaseOut: {
+        // Solve the bezier's x(t) = progress by bisection, then read y(t). x is monotonic for
+        // these control points, so twenty halvings land well inside a frame's precision.
+        constexpr auto x1 = 0.23, y1 = 1.0, x2 = 0.32, y2 = 1.0;
+        const auto bezier = [](double t, double first, double second) {
+            const auto inverse = 1.0 - t;
+            return 3.0 * inverse * inverse * t * first + 3.0 * inverse * t * t * second + t * t * t;
+        };
+        auto low = 0.0, high = 1.0;
+        for (int step = 0; step < 20; ++step) {
+            const auto middle = (low + high) / 2.0;
+            if (bezier(middle, x1, x2) < progress)
+                low = middle;
+            else
+                high = middle;
+        }
+        return progress <= 0.0 ? 0.0 : progress >= 1.0 ? 1.0 : bezier((low + high) / 2.0, y1, y2);
+    }
     case AnimationCurve::Smooth:
         return progress * progress * (3.0 - 2.0 * progress);
     }

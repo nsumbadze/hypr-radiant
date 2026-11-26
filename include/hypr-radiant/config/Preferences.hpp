@@ -31,10 +31,12 @@ enum class MotionPreference {
     Off,
 };
 
+// The settings panel lists these in declaration order, so new values go at the end.
 enum class ChromePreference { FollowConfig,
     Radiant,
     Native,
-    Flat };
+    Flat,
+    Omarchy };
 enum class ShelfPreference { FollowConfig,
     Auto,
     Always,
