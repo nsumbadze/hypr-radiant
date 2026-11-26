@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Alternative: index</title>
+<style>
+body{margin:0}
+button{font:inherit;color:inherit;padding:0;text-align:left;cursor:pointer}
+.bar{height:6px;background:currentColor}
+</style>
+<style>html{background:#050b09}body{display:flex;justify-content:center;padding:24px 0}</style>
+</head>
+<body>
+<div style="width: 1440px; height: 810px; box-sizing: border-box; display: flex; flex-direction: column; background: #0f1e19; color: #dfede5; font-family: 'JetBrainsMono Nerd Font', 'JetBrains Mono', monospace; font-size: 12px; line-height: 1.4">
+
+  <div style="height: 26px; flex: none; display: flex; align-items: center; justify-content: space-between; padding: 0 12px; background: #142620">
+    <div style="display: flex; gap: 14px; align-items: center">
+      <span style="width: 10px; height: 10px; border: 1.5px solid #dfede5; box-sizing: border-box"></span>
+      <span style="color: #8bcbb1; font-weight: 700">1</span><span style="color: #91ad9f">2</span><span style="color: #91ad9f">3</span><span style="color: #91ad9f">4</span>
+    </div>
+    <span>Thursday 11:15</span>
+    <span style="color: #91ad9f">EN</span>
+  </div>
+
+  <div style="flex: 1; min-height: 0; display: flex">
+
+    <!-- The list is the interface: every window on this monitor, grouped by workspace -->
+    <div style="width: 440px; flex: none; box-sizing: border-box; background: #0a1713; border-right: 1px solid #203b31; display: flex; flex-direction: column">
+      <div style="height: 56px; flex: none; box-sizing: border-box; padding: 0 20px; display: flex; align-items: center; gap: 10px; border-bottom: 1px solid #203b31">
+        <label for="find" style="color: #91ad9f">Find</label>
+        <input id="find" type="text" placeholder="a window, an app or a workspace" style="flex: 1; font: inherit; color: #dfede5; background: transparent; border: 0; outline: 0; padding: 0">
+      </div>
+
+      <div style="flex: 1; min-height: 0; padding: 14px 0; display: flex; flex-direction: column; gap: 14px">
+        <div style="display: flex; flex-direction: column">
+          <span style="padding: 0 20px 6px; color: #91ad9f">Workspace 1, on screen</span>
+          <button aria-label="Chat, Microsoft Teams, selected" style="height: 44px; box-sizing: border-box; padding: 0 20px; display: flex; align-items: center; gap: 12px; background: rgba(223, 237, 229, 0.18); border: 0; border-left: 2px solid #8bcbb1">
+            <span style="width: 78px; flex: none; color: #8bcbb1">Chromium</span><span style="white-space: nowrap; overflow: hidden; text-overflow: ellipsis">Chat | Microsoft Teams</span>
+          </button>
+          <button aria-label="Manage your flows, Power Automate" style="height: 44px; box-sizing: border-box; padding: 0 20px 0 22px; display: flex; align-items: center; gap: 12px; background: transparent; border: 0">
+            <span style="width: 78px; flex: none; color: #91ad9f">Chromium</span><span style="white-space: nowrap; overflow: hidden; text-overflow: ellipsis">Manage your flows | Power Automate</span>
+          </button>
+          <button aria-label="lazydocker, terminal" style="height: 44px; box-sizing: border-box; padding: 0 20px 0 22px; display: flex; align-items: center; gap: 12px; background: transparent; border: 0">
+            <span style="width: 78px; flex: none; color: #91ad9f">Terminal</span><span>lazydocker</span>
+          </button>
+        </div>
+        <div style="display: flex; flex-direction: column">
+          <span style="padding: 0 20px 6px; color: #91ad9f">Workspace 2</span>
+          <button aria-label="api-server, Code" style="height: 44px; box-sizing: border-box; padding: 0 20px 0 22px; display: flex; align-items: center; gap: 12px; background: transparent; border: 0">
+            <span style="width: 78px; flex: none; color: #91ad9f">Code</span><span>routes.php, api-server</span>
+          </button>
+          <button aria-label="web-client, Code" style="height: 44px; box-sizing: border-box; padding: 0 20px 0 22px; display: flex; align-items: center; gap: 12px; background: transparent; border: 0">
+            <span style="width: 78px; flex: none; color: #91ad9f">Code</span><span>App.tsx, web-client</span>
+          </button>
+          <button aria-label="hypr-radiant, Code" style="height: 44px; box-sizing: border-box; padding: 0 20px 0 22px; display: flex; align-items: center; gap: 12px; background: transparent; border: 0">
+            <span style="width: 78px; flex: none; color: #91ad9f">Code</span><span>main.cpp, hypr-radiant</span>
+          </button>
+        </div>
+        <div style="display: flex; flex-direction: column">
+          <span style="padding: 0 20px 6px; color: #91ad9f">Workspace 4</span>
+          <button aria-label="Discord, Brave" style="height: 44px; box-sizing: border-box; padding: 0 20px 0 22px; display: flex; align-items: center; gap: 12px; background: transparent; border: 0">
+            <span style="width: 78px; flex: none; color: #91ad9f">Brave</span><span>Discord | #general</span>
+          </button>
+        </div>
+      </div>
+
+      <div style="height: 48px; flex: none; box-sizing: border-box; padding: 0 20px; display: flex; align-items: center; gap: 18px; color: #91ad9f; border-top: 1px solid #203b31">
+        <span style="display: flex; gap: 8px; align-items: center"><span style="border: 1px solid #64887b; padding: 2px 7px; color: #dfede5">Enter</span>focus</span>
+        <span style="display: flex; gap: 8px; align-items: center"><span style="border: 1px solid #64887b; padding: 2px 7px; color: #dfede5">Up Down</span>move</span>
+        <span style="display: flex; gap: 8px; align-items: center"><span style="border: 1px solid #64887b; padding: 2px 7px; color: #dfede5">Esc</span>close</span>
+      </div>
+    </div>
+
+    <!-- One window, large enough to read -->
+    <div style="flex: 1; min-width: 0; box-sizing: border-box; padding: 40px; display: flex; align-items: center; justify-content: center">
+      <div role="img" aria-label="Live preview of the Teams chat window" style="width: 640px; height: 700px; box-sizing: border-box; border: 2px solid #8bcbb1; background: #1f2630; display: flex; overflow: hidden">
+        <span style="width: 48px; background: #171c24"></span>
+        <span style="width: 180px; background: #1b212a; display: flex; flex-direction: column; gap: 18px; padding: 22px 16px; box-sizing: border-box; color: #556072">
+          <span style="color: #dfe5ee; font-size: 14px; font-weight: 700">Chat</span>
+          <span class="bar" style="width: 80%"></span><span class="bar" style="width: 62%"></span><span class="bar" style="width: 74%"></span><span class="bar" style="width: 55%"></span><span class="bar" style="width: 70%"></span><span class="bar" style="width: 48%"></span><span class="bar" style="width: 66%"></span><span class="bar" style="width: 58%"></span>
+        </span>
+        <span style="flex: 1; display: flex; flex-direction: column; gap: 18px; padding: 24px 22px; box-sizing: border-box; align-items: flex-end; color: #3a3f6b">
+          <span style="align-self: flex-start; color: #dfe5ee; font-size: 14px; font-weight: 700">Release channel</span>
+          <span class="bar" style="width: 52%; height: 22px"></span><span class="bar" style="width: 34%; height: 22px"></span><span class="bar" style="width: 61%; height: 40px"></span><span class="bar" style="width: 28%; height: 22px"></span><span class="bar" style="width: 46%; height: 22px"></span><span class="bar" style="width: 57%; height: 40px"></span><span class="bar" style="width: 31%; height: 22px"></span><span class="bar" style="width: 49%; height: 22px"></span>
+        </span>
+      </div>
+    </div>
+  </div>
+</div>
+</body>
+</html>
