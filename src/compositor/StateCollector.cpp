@@ -4,8 +4,16 @@
 #include <hypr-radiant/overview/MonitorWorkspaces.hpp>
 
 #include <hyprland/src/Compositor.hpp>
+#if HYPR_RADIANT_HYPRLAND_0_57
+#include <hyprland/src/desktop/view/window/Window.hpp>
+#else
 #include <hyprland/src/desktop/view/Window.hpp>
+#endif
+#if HYPR_RADIANT_HYPRLAND_0_57
+#include <hyprland/src/workspace/HLWorkspace.hpp>
+#else
 #include <hyprland/src/desktop/Workspace.hpp>
+#endif
 
 #include <cstdint>
 
@@ -27,17 +35,11 @@ std::int64_t monitorId(const PHLMONITOR& monitor) {
 }
 
 std::int64_t workspaceId(const PHLWORKSPACE& workspace) {
-    if (!valid(workspace))
-        return -1;
-
-    return static_cast<std::int64_t>(workspace->m_id);
+    return valid(workspace) ? HyprlandCompat::workspaceId(workspace) : -1;
 }
 
 std::string workspaceName(const PHLWORKSPACE& workspace) {
-    if (!valid(workspace))
-        return "";
-
-    return workspace->m_name;
+    return valid(workspace) ? HyprlandCompat::workspaceName(workspace) : "";
 }
 
 } // namespace
@@ -66,13 +68,13 @@ RadiantState StateCollector::collect() const {
             .name                = monitor->m_name,
             .geometry            = geometryFrom(monitor->m_position, monitor->m_size),
             .activeWorkspaceId   = workspaceId(activeWorkspace),
-            .activeWorkspaceName = valid(activeWorkspace) ? activeWorkspace->m_name : "",
+            .activeWorkspaceName = workspaceName(activeWorkspace),
             .workspaceBlock      = block == workspaceBlocks.end() ? -1 : block->second,
         });
     }
 
     for (const auto& workspace : HyprlandCompat::workspaces()) {
-        if (!workspace || workspace->inert())
+        if (HyprlandCompat::workspaceInert(workspace))
             continue;
 
         const auto monitor      = workspace->m_monitor.lock();
@@ -82,7 +84,7 @@ RadiantState StateCollector::collect() const {
             .id             = workspaceId(workspace),
             .name           = workspaceName(workspace),
             .monitorId      = validMonitor ? monitorId(monitor) : -1,
-            .special        = workspace->m_isSpecialWorkspace,
+            .special        = HyprlandCompat::workspaceSpecial(workspace),
         });
     }
 
@@ -95,14 +97,14 @@ RadiantState StateCollector::collect() const {
         const auto validMonitor = HyprlandCompat::monitorExists(monitor);
 
         state.windows.push_back({
-            .stableId      = window->m_stableID,
-            .title         = window->m_title,
-            .className     = window->m_class,
+            .stableId      = HyprlandCompat::windowStableId(window),
+            .title         = HyprlandCompat::windowTitle(window),
+            .className     = HyprlandCompat::windowClass(window),
             .geometry      = geometryFrom(HyprlandCompat::windowPosition(window), HyprlandCompat::windowSize(window)),
             .workspaceId   = workspaceId(workspace),
             .monitorId     = validMonitor ? monitorId(monitor) : -1,
-            .mapped        = window->m_isMapped,
-            .floating      = window->m_isFloating,
+            .mapped        = HyprlandCompat::windowMapped(window),
+            .floating      = HyprlandCompat::windowFloating(window),
             .fullscreen    = HyprlandCompat::windowFullscreen(window),
         });
     }

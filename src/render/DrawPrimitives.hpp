@@ -4,12 +4,17 @@
 // reach straight into Hyprland's render pass and are not part of the plugin's own interfaces.
 
 #include <hypr-radiant/HyprlandCompat.hpp>
+#include "RenderPass.hpp"
 #include <hypr-radiant/overview/OverlayGeometry.hpp>
 #include <hypr-radiant/overview/WorkspaceWallLayout.hpp>
 #include <hypr-radiant/render/ChromeStyle.hpp>
 
 #include <hyprland/src/Compositor.hpp>
+#if HYPR_RADIANT_HYPRLAND_0_57
+#include <hyprland/src/desktop/view/window/Window.hpp>
+#else
 #include <hyprland/src/desktop/view/Window.hpp>
+#endif
 #include <hyprland/src/helpers/Color.hpp>
 #include <hyprland/src/render/Renderer.hpp>
 #include <hyprland/src/render/pass/BorderPassElement.hpp>
@@ -42,7 +47,7 @@ inline CBox insetBox(const CBox& box, double amount) {
 }
 
 inline void drawRect(const CBox& box, CHyprColor color, const CRegion& damage, int round = 0, bool blur = false) {
-    if (!g_pHyprRenderer || box.w <= 0.0 || box.h <= 0.0)
+    if (!RenderPass::available() || box.w <= 0.0 || box.h <= 0.0)
         return;
 
     (void)damage;
@@ -54,13 +59,13 @@ inline void drawRect(const CBox& box, CHyprColor color, const CRegion& damage, i
     data.blur  = blur;
     data.blurA = color.a;
 
-    g_pHyprRenderer->m_renderPass.add(makeUnique<CRectPassElement>(data));
+    RenderPass::add(makeUnique<CRectPassElement>(data));
 }
 
 // Single-stop border. Folds in the g_pHyprRenderer guard that four of the seven old call sites were
 // missing, so a border can never be the thing that dereferences a null renderer.
 inline void drawBorder(const CBox& box, CHyprColor color, int round, int borderSize) {
-    if (!g_pHyprRenderer || box.w <= 0.0 || box.h <= 0.0 || borderSize <= 0)
+    if (!RenderPass::available() || box.w <= 0.0 || box.h <= 0.0 || borderSize <= 0)
         return;
 
     CBorderPassElement::SBorderData border;
@@ -69,12 +74,12 @@ inline void drawBorder(const CBox& box, CHyprColor color, int round, int borderS
     border.a          = static_cast<float>(color.a);
     border.round      = round;
     border.borderSize = borderSize;
-    g_pHyprRenderer->m_renderPass.add(makeUnique<CBorderPassElement>(border));
+    RenderPass::add(makeUnique<CBorderPassElement>(border));
 }
 
 // Two-stop gradient border at an angle — Hyprland's own border idiom, used by the dock rim.
 inline void drawBorder(const CBox& box, CHyprColor from, CHyprColor to, float angle, float alpha, int round, int borderSize) {
-    if (!g_pHyprRenderer || box.w <= 0.0 || box.h <= 0.0 || borderSize <= 0)
+    if (!RenderPass::available() || box.w <= 0.0 || box.h <= 0.0 || borderSize <= 0)
         return;
 
     CBorderPassElement::SBorderData border;
@@ -83,11 +88,11 @@ inline void drawBorder(const CBox& box, CHyprColor from, CHyprColor to, float an
     border.a          = alpha;
     border.round      = round;
     border.borderSize = borderSize;
-    g_pHyprRenderer->m_renderPass.add(makeUnique<CBorderPassElement>(border));
+    RenderPass::add(makeUnique<CBorderPassElement>(border));
 }
 
 inline void drawBorder(const CBox& box, const BorderGradient& gradient, float alpha, int round, int borderSize) {
-    if (!g_pHyprRenderer || box.w <= 0.0 || box.h <= 0.0 || borderSize <= 0 || gradient.stops.empty())
+    if (!RenderPass::available() || box.w <= 0.0 || box.h <= 0.0 || borderSize <= 0 || gradient.stops.empty())
         return;
 
     std::vector<CHyprColor> colors;
@@ -101,7 +106,7 @@ inline void drawBorder(const CBox& box, const BorderGradient& gradient, float al
     border.a          = alpha;
     border.round      = round;
     border.borderSize = borderSize;
-    g_pHyprRenderer->m_renderPass.add(makeUnique<CBorderPassElement>(border));
+    RenderPass::add(makeUnique<CBorderPassElement>(border));
 }
 
 inline CHyprColor withAlpha(CHyprColor color, double multiplier) {
@@ -123,7 +128,7 @@ inline PHLWINDOW findLiveWindow(std::uint64_t stableId) {
 
     const auto& windows = HyprlandCompat::windows();
     const auto it = std::ranges::find_if(windows,
-        [stableId](const PHLWINDOW& window) { return window && window->m_stableID == stableId && window->m_isMapped; });
+        [stableId](const PHLWINDOW& window) { return HyprlandCompat::windowStableId(window) == stableId && HyprlandCompat::windowMapped(window); });
     return it == windows.end() ? nullptr : *it;
 }
 

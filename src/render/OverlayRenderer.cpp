@@ -10,10 +10,19 @@
 #include <hypr-radiant/render/Theme.hpp>
 
 #include "DrawPrimitives.hpp"
+#include "RenderPass.hpp"
 
 #include <hyprland/src/Compositor.hpp>
+#if HYPR_RADIANT_HYPRLAND_0_57
+#include <hyprland/src/desktop/view/window/Window.hpp>
+#else
 #include <hyprland/src/desktop/view/Window.hpp>
+#endif
+#if HYPR_RADIANT_HYPRLAND_0_57
+#include <hyprland/src/workspace/HLWorkspace.hpp>
+#else
 #include <hyprland/src/desktop/Workspace.hpp>
+#endif
 #include <hyprland/src/desktop/state/FocusState.hpp>
 #include <hyprland/src/event/EventBus.hpp>
 #include <hyprland/src/helpers/Color.hpp>
@@ -225,8 +234,8 @@ MonitorSnapshot snapshotForCurrentMonitor(const PHLMONITOR& monitor) {
     };
 
     if (monitor->m_activeWorkspace) {
-        snapshot.activeWorkspaceId   = monitor->m_activeWorkspace->m_id;
-        snapshot.activeWorkspaceName = monitor->m_activeWorkspace->m_name;
+        snapshot.activeWorkspaceId   = HyprlandCompat::workspaceId(monitor->m_activeWorkspace);
+        snapshot.activeWorkspaceName = HyprlandCompat::workspaceName(monitor->m_activeWorkspace);
     }
 
     return snapshot;
@@ -334,7 +343,21 @@ void OverlayRenderer::install() {
     if (!Event::bus())
         throw std::runtime_error{"hypr-radiant: Hyprland event bus is not available"};
 
-    m_renderStageListener = Event::bus()->m_events.render.stage.listen([this](eRenderStage stage) { onRenderStage(stage); });
+    m_renderStageListener = Event::bus()->m_events.render.stage.listen(
+#if HYPR_RADIANT_HYPRLAND_0_57
+        [this](const Event::SRenderStageEvent& event) {
+            // The context is only lent for this emission; stages without one cannot take pass elements.
+            if (!event.context)
+                return;
+            RenderPass::RenderStageScope scope{&event.context->get()};
+            onRenderStage(event.stage);
+        });
+#else
+        [this](eRenderStage stage) {
+            RenderPass::RenderStageScope scope;
+            onRenderStage(stage);
+        });
+#endif
     m_monitorLayoutListener = Event::bus()->m_events.monitor.layoutChanged.listen([this]() {
         if (!m_animation.targetVisible() && !m_animation.renderable())
             return;
@@ -1282,7 +1305,7 @@ void OverlayRenderer::renderCurrentMonitor(double alpha) {
     if (!g_pHyprRenderer || !g_pCompositor)
         return;
 
-    const auto monitor = g_pHyprRenderer->renderData().pMonitor.lock();
+    const auto monitor = RenderPass::monitor();
 
     if (!HyprlandCompat::monitorExists(monitor))
         return;
@@ -1294,7 +1317,7 @@ void OverlayRenderer::renderCurrentMonitor(double alpha) {
         return;
 
     auto box = CBox{0, 0, width, height};
-    const auto& damage = g_pHyprRenderer->renderData().damage;
+    const auto damage = RenderPass::damage();
     const auto backdropAlpha = alpha * m_config.opacity();
 
     // Frosted glass: a lifted step off the theme background rather than the background itself,
@@ -2536,7 +2559,7 @@ void OverlayRenderer::renderWindowPreview(const WindowCard& windowCard, const CB
     data.clipBox  = clipBox;
     data.surface  = surface;
 
-    g_pHyprRenderer->m_renderPass.add(makeUnique<CTexPassElement>(std::move(data)));
+    RenderPass::add(makeUnique<CTexPassElement>(std::move(data)));
 }
 
 void OverlayRenderer::renderDragOverlay(const WorkspaceWallFrame& frame, std::optional<LayoutRect> draggedSlot, double alpha, const CRegion& damage) {

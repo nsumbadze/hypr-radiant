@@ -1,4 +1,5 @@
 #include <hypr-radiant/render/LabelRenderer.hpp>
+#include "RenderPass.hpp"
 
 #include <hyprland/src/render/Renderer.hpp>
 #include <hyprland/src/render/Texture.hpp>
@@ -82,7 +83,7 @@ void LabelRenderer::renderColored(
     // inside the tiny text texture, so individual glyph slices disappeared between frames.
     (void)damage;
 
-    g_pHyprRenderer->m_renderPass.add(makeUnique<CTexPassElement>(std::move(data)));
+    RenderPass::add(makeUnique<CTexPassElement>(std::move(data)));
 }
 
 // Places text using its measured size instead of a hand-tuned offset, so glyphs stay optically

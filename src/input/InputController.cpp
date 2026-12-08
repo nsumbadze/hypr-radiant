@@ -38,8 +38,13 @@ KeyboardModifiers currentModifiers() {
         return {};
     const auto modifiers = keyboard->getModifiers();
     return {
+#if HYPR_RADIANT_HYPRLAND_0_57
+        .control = static_cast<bool>(modifiers & Input::HL_MODIFIER_CTRL),
+        .shift   = static_cast<bool>(modifiers & Input::HL_MODIFIER_SHIFT),
+#else
         .control = (modifiers & HL_MODIFIER_CTRL) != 0,
         .shift   = (modifiers & HL_MODIFIER_SHIFT) != 0,
+#endif
     };
 }
 

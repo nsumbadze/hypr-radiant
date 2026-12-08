@@ -1,8 +1,16 @@
 #pragma once
 
 #include <hyprland/src/Compositor.hpp>
+#if HYPR_RADIANT_HYPRLAND_0_57
+#include <hyprland/src/workspace/HLWorkspace.hpp>
+#else
 #include <hyprland/src/desktop/Workspace.hpp>
+#endif
+#if HYPR_RADIANT_HYPRLAND_0_57
+#include <hyprland/src/desktop/view/window/Window.hpp>
+#else
 #include <hyprland/src/desktop/view/Window.hpp>
+#endif
 #include <hyprland/src/event/EventBus.hpp>
 
 #ifndef HYPR_RADIANT_HYPRLAND_STATE_API
@@ -25,9 +33,18 @@
 #include <hyprland/src/helpers/Monitor.hpp>
 #endif
 
+#include <cstdint>
 #include <functional>
+#include <string>
 #include <utility>
+#include <variant>
 #include <vector>
+
+#if HYPR_RADIANT_HYPRLAND_0_57
+#include <hyprland/src/desktop/view/window/WindowMetadata.hpp>
+#else
+#include <hyprland/src/managers/XWaylandManager.hpp>
+#endif
 
 namespace hypr_radiant::HyprlandCompat {
 
@@ -126,21 +143,153 @@ inline bool monitorExists(const PHLMONITOR& monitor) {
 #endif
 }
 
-inline PHLWORKSPACE workspaceById(WORKSPACEID id) {
-#if HYPR_RADIANT_HYPRLAND_STATE_API
-    const auto& state = State::workspaceState();
-    return state ? state->query().id(id).run() : nullptr;
+// Radiant keys workspaces by a signed 64-bit id: positive for numbered workspaces, negative for
+// special ones. Hyprland 0.57 no longer gives special workspaces a number at all (their id is an
+// empty SWorkspaceSpecialID), so they get a stable synthetic negative id derived from their name.
+// Radiant never activates or targets special workspaces by id; it only needs them distinct.
+#if HYPR_RADIANT_HYPRLAND_0_57
+inline std::int64_t specialWorkspaceId(const std::string& address) {
+    return -1 - static_cast<std::int64_t>(std::hash<std::string>{}(address) % 1'000'000'000ULL);
+}
+#endif
+
+inline std::int64_t workspaceId(const PHLWORKSPACE& workspace) {
+    if (!workspace)
+        return -1;
+
+#if HYPR_RADIANT_HYPRLAND_0_57
+    const auto id = workspace->id();
+    if (const auto* numbered = std::get_if<Workspace::SWorkspaceNumberedID>(&id))
+        return static_cast<std::int64_t>(numbered->value);
+    return specialWorkspaceId(workspace->addressableName());
 #else
-    return g_pCompositor ? g_pCompositor->getWorkspaceByID(id) : nullptr;
+    return static_cast<std::int64_t>(workspace->m_id);
 #endif
 }
 
-inline PHLWORKSPACE createWorkspace(WORKSPACEID id, MONITORID monitorId) {
-#if HYPR_RADIANT_HYPRLAND_STATE_API
-    const auto& state = State::workspaceState();
-    return state ? state->create(id, monitorId) : nullptr;
+inline std::string workspaceName(const PHLWORKSPACE& workspace) {
+    if (!workspace)
+        return "";
+
+#if HYPR_RADIANT_HYPRLAND_0_57
+    const auto& name = workspace->displayName();
+    return name.empty() ? workspace->addressableName() : name;
 #else
-    return g_pCompositor ? g_pCompositor->createNewWorkspace(id, monitorId) : nullptr;
+    return workspace->m_name;
+#endif
+}
+
+inline bool workspaceSpecial(const PHLWORKSPACE& workspace) {
+#if HYPR_RADIANT_HYPRLAND_0_57
+    return workspace && workspace->type() == Workspace::eWorkspaceType::SPECIAL;
+#else
+    return workspace && workspace->m_isSpecialWorkspace;
+#endif
+}
+
+// A workspace that is going away: Hyprland keeps it alive briefly without a monitor.
+inline bool workspaceInert(const PHLWORKSPACE& workspace) {
+#if HYPR_RADIANT_HYPRLAND_0_57
+    return !workspace || !workspace->m_monitor;
+#else
+    return !workspace || workspace->inert();
+#endif
+}
+
+inline std::uint64_t windowStableId(const PHLWINDOW& window) {
+#if HYPR_RADIANT_HYPRLAND_0_57
+    return window ? window->metadata().stableID() : 0;
+#else
+    return window ? window->m_stableID : 0;
+#endif
+}
+
+inline std::string windowTitle(const PHLWINDOW& window) {
+#if HYPR_RADIANT_HYPRLAND_0_57
+    return window ? window->metadata().title() : "";
+#else
+    return window ? window->m_title : "";
+#endif
+}
+
+inline std::string windowClass(const PHLWINDOW& window) {
+#if HYPR_RADIANT_HYPRLAND_0_57
+    return window ? window->metadata().appID() : "";
+#else
+    return window ? window->m_class : "";
+#endif
+}
+
+inline bool windowMapped(const PHLWINDOW& window) {
+#if HYPR_RADIANT_HYPRLAND_0_57
+    return window && window->mapped();
+#else
+    return window && window->m_isMapped;
+#endif
+}
+
+inline bool windowFloating(const PHLWINDOW& window) {
+#if HYPR_RADIANT_HYPRLAND_0_57
+    return window && window->isFloating();
+#else
+    return window && window->m_isFloating;
+#endif
+}
+
+// A polite close, the same request a titlebar close button sends.
+inline bool closeWindow(const PHLWINDOW& window) {
+    if (!window)
+        return false;
+
+#if HYPR_RADIANT_HYPRLAND_0_57
+    window->sendClose();
+#else
+    if (!g_pXWaylandManager)
+        return false;
+    g_pXWaylandManager->sendCloseWindow(window);
+#endif
+    return true;
+}
+
+inline PHLWORKSPACE workspaceById(std::int64_t id) {
+#if HYPR_RADIANT_HYPRLAND_0_57
+    const auto& state = State::workspaceState();
+    if (!state)
+        return nullptr;
+    if (id > 0 && id <= UINT32_MAX)
+        return state->query().numbered(Workspace::SWorkspaceNumberedID{static_cast<Workspace::WorkspaceIDContainer>(id)}).run();
+    for (const auto& workspace : state->workspacesCopy()) {
+        if (workspaceId(workspace) == id)
+            return workspace;
+    }
+    return nullptr;
+#elif HYPR_RADIANT_HYPRLAND_STATE_API
+    const auto& state = State::workspaceState();
+    return state ? state->query().id(static_cast<WORKSPACEID>(id)).run() : nullptr;
+#else
+    return g_pCompositor ? g_pCompositor->getWorkspaceByID(static_cast<WORKSPACEID>(id)) : nullptr;
+#endif
+}
+
+// Only numbered workspaces can be created by id.
+inline PHLWORKSPACE createWorkspace(std::int64_t id, std::int64_t monitorId) {
+    if (id <= 0 || monitorId < 0)
+        return nullptr;
+
+#if HYPR_RADIANT_HYPRLAND_0_57
+    const auto& state    = State::workspaceState();
+    const auto& monitors = State::monitorState();
+    if (!state || !monitors || id > UINT32_MAX)
+        return nullptr;
+    const auto monitor = monitors->query().id(static_cast<MONITORID>(monitorId)).run();
+    if (!monitor)
+        return nullptr;
+    return state->createNumbered(Workspace::SWorkspaceNumberedID{static_cast<Workspace::WorkspaceIDContainer>(id)}, monitor);
+#elif HYPR_RADIANT_HYPRLAND_STATE_API
+    const auto& state = State::workspaceState();
+    return state ? state->create(static_cast<WORKSPACEID>(id), static_cast<MONITORID>(monitorId)) : nullptr;
+#else
+    return g_pCompositor ? g_pCompositor->createNewWorkspace(static_cast<WORKSPACEID>(id), static_cast<MONITORID>(monitorId)) : nullptr;
 #endif
 }
 

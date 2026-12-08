@@ -39,6 +39,14 @@ if(HYPR_RADIANT_BUILD_PLUGIN)
         set(HYPR_RADIANT_HYPRLAND_TEXT_WEIGHT 0)
     endif()
 
+    # 0.57 moved keybinds to Keybinds::CKeybindManager, split workspaces into Workspace::CHLWorkspace,
+    # scoped input modifiers under Input:: and moved the render pass onto a per-frame CRenderContext.
+    if(HYPRLAND_VERSION VERSION_GREATER_EQUAL "0.57")
+        set(HYPR_RADIANT_HYPRLAND_0_57 1)
+    else()
+        set(HYPR_RADIANT_HYPRLAND_0_57 0)
+    endif()
+
     if(HYPRLAND_VERSION VERSION_GREATER_EQUAL "0.55.4")
         set(HYPR_RADIANT_HYPRLAND_CONFIG_VALUE_BASE 1)
     else()
@@ -125,6 +133,7 @@ if(HYPR_RADIANT_BUILD_PLUGIN)
             HYPR_RADIANT_HYPRLAND_STATE_API=${HYPR_RADIANT_HYPRLAND_STATE_API}
             HYPR_RADIANT_HYPRLAND_CONFIG_VALUE_BASE=${HYPR_RADIANT_HYPRLAND_CONFIG_VALUE_BASE}
             HYPR_RADIANT_HYPRLAND_TEXT_WEIGHT=${HYPR_RADIANT_HYPRLAND_TEXT_WEIGHT}
+            HYPR_RADIANT_HYPRLAND_0_57=${HYPR_RADIANT_HYPRLAND_0_57}
     )
 
     hypr_radiant_enable_warnings(hypr-radiant)
@@ -237,6 +246,7 @@ if(BUILD_TESTING)
             PRIVATE
                 HYPR_RADIANT_HYPRLAND_CONFIG_VALUE_BASE=${HYPR_RADIANT_HYPRLAND_CONFIG_VALUE_BASE}
                 HYPR_RADIANT_HYPRLAND_LOGGER_NEEDS_ENV_STUB=${HYPR_RADIANT_HYPRLAND_LOGGER_NEEDS_ENV_STUB}
+                HYPR_RADIANT_HYPRLAND_0_57=${HYPR_RADIANT_HYPRLAND_0_57}
         )
         hypr_radiant_enable_warnings(hypr-radiant-config-tests)
         hypr_radiant_enable_sanitizers(hypr-radiant-config-tests)

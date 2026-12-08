@@ -3,8 +3,11 @@
 
 #include <hyprland/src/Compositor.hpp>
 #include <hyprland/src/desktop/state/FocusState.hpp>
+#if HYPR_RADIANT_HYPRLAND_0_57
+#include <hyprland/src/desktop/view/window/Window.hpp>
+#else
 #include <hyprland/src/desktop/view/Window.hpp>
-#include <hyprland/src/managers/XWaylandManager.hpp>
+#endif
 
 namespace hypr_radiant {
 namespace {
@@ -14,7 +17,7 @@ PHLWINDOW windowByStableId(std::uint64_t stableId) {
         return nullptr;
 
     for (const auto& window : HyprlandCompat::windows()) {
-        if (window && window->m_stableID == stableId)
+        if (window && HyprlandCompat::windowStableId(window) == stableId)
             return window;
     }
 
@@ -25,9 +28,9 @@ bool activateWorkspace(std::int64_t workspaceId, std::int64_t monitorId = -1) {
     if (!g_pCompositor)
         return false;
 
-    auto workspace = HyprlandCompat::workspaceById(static_cast<WORKSPACEID>(workspaceId));
+    auto workspace = HyprlandCompat::workspaceById(workspaceId);
     if (!workspace && monitorId >= 0)
-        workspace = HyprlandCompat::createWorkspace(static_cast<WORKSPACEID>(workspaceId), static_cast<MONITORID>(monitorId));
+        workspace = HyprlandCompat::createWorkspace(workspaceId, monitorId);
     if (!workspace)
         return false;
 
@@ -52,7 +55,7 @@ bool ActivationController::activate(const OverviewTarget& target) const {
     if (!window || !window->m_workspace)
         return false;
 
-    if (!activateWorkspace(window->workspaceID()))
+    if (!activateWorkspace(HyprlandCompat::workspaceId(window->m_workspace)))
         return false;
 
     const auto focus = Desktop::focusState();
@@ -71,9 +74,9 @@ bool ActivationController::moveWindow(std::uint64_t windowId, std::int64_t works
     if (!window)
         return false;
 
-    auto workspace = HyprlandCompat::workspaceById(static_cast<WORKSPACEID>(workspaceId));
+    auto workspace = HyprlandCompat::workspaceById(workspaceId);
     if (!workspace)
-        workspace = HyprlandCompat::createWorkspace(static_cast<WORKSPACEID>(workspaceId), static_cast<MONITORID>(monitorId));
+        workspace = HyprlandCompat::createWorkspace(workspaceId, monitorId);
     if (!workspace)
         return false;
 
@@ -81,17 +84,13 @@ bool ActivationController::moveWindow(std::uint64_t windowId, std::int64_t works
 }
 
 bool ActivationController::closeWindow(std::uint64_t windowId) const {
-    if (!g_pXWaylandManager)
-        return false;
-
     const auto window = windowByStableId(windowId);
     if (!window)
         return false;
 
     // A polite close, the same request a titlebar close button sends: the client still gets to
     // prompt about unsaved work, and may refuse outright.
-    g_pXWaylandManager->sendCloseWindow(window);
-    return true;
+    return HyprlandCompat::closeWindow(window);
 }
 
 } // namespace hypr_radiant
