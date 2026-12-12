@@ -46,7 +46,8 @@ double easedAnimationProgress(AnimationCurve curve, double linear, bool opening)
             else
                 high = middle;
         }
-        return progress <= 0.0 ? 0.0 : progress >= 1.0 ? 1.0 : bezier((low + high) / 2.0, y1, y2);
+        return progress <= 0.0 ? 0.0 : progress >= 1.0 ? 1.0
+                                                       : bezier((low + high) / 2.0, y1, y2);
     }
     case AnimationCurve::Smooth:
         return progress * progress * (3.0 - 2.0 * progress);

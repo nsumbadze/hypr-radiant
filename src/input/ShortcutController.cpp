@@ -71,13 +71,10 @@ void ShortcutController::installBinding() {
         return;
 
     for (const auto key : DEFAULT_KEYS) {
-        auto bind = Keybinds::CBind::make({std::string{DEFAULT_MODIFIERS}, std::string{key}}, 0,
-                                          [this]() -> Keybinds::SBindResult {
+        auto bind = Keybinds::CBind::make({std::string{DEFAULT_MODIFIERS}, std::string{key}}, 0, [this]() -> Keybinds::SBindResult {
                                               if (m_action)
                                                   m_action();
-                                              return {};
-                                          },
-                                          metadataFor(key));
+                                              return {}; }, metadataFor(key));
         if (!bind) {
             log::warn("could not build default {}+{} shortcut: {}", DEFAULT_MODIFIERS, key, bind.error());
             continue;

@@ -288,8 +288,8 @@ WorkspaceWallOptions layoutOptionsFor(LayoutMode mode, std::int64_t previewWorks
         .mode                  = overviewMode,
         .applicationFilter     = applicationFilter,
         // The Omarchy appearance draws the shelf as a panel with a heading and a slot track.
-        .railHeaderHeight      = shellShelf ? SHELL_SHELF_HEADER_HEIGHT : 0.0,
-        .railFooterHeight      = shellShelf ? SHELL_SHELF_FOOTER_HEIGHT : 0.0,
+        .railHeaderHeight = shellShelf ? SHELL_SHELF_HEADER_HEIGHT : 0.0,
+        .railFooterHeight = shellShelf ? SHELL_SHELF_FOOTER_HEIGHT : 0.0,
     };
 }
 
