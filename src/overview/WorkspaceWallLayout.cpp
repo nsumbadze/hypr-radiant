@@ -1,4 +1,5 @@
 #include <hypr-radiant/overview/WorkspaceWallLayout.hpp>
+#include <hypr-radiant/overview/MonitorWorkspaces.hpp>
 
 #include <algorithm>
 #include <cmath>
@@ -129,6 +130,7 @@ WorkspaceWallFrame computeGridFrame(
 
         WorkspaceCard card{
             .workspaceId = id,
+            .number      = workspaceNumber(id, monitor.workspaceBlock),
             .name        = name,
             .rect        = {
                 .x = cardsX + static_cast<double>(col) * (cardWidth + options.cardGap),
@@ -427,12 +429,20 @@ WorkspaceWallFrame computeFocusedFrame(
         if (containsPositiveWorkspaceId(workspace))
             globalMaxId = std::max(globalMaxId, workspace.id);
     }
-    const auto nextId = globalMaxId + 1;
+    auto nextId = globalMaxId + 1;
     if (!ids.contains(nextId))
         ids.insert(nextId);
 
-    const std::vector<std::int64_t> orderedIds(ids.begin(), ids.end());
-    const auto previewId = ids.contains(options.previewWorkspaceId) ? options.previewWorkspaceId : activeId;
+    std::vector<std::int64_t> orderedIds(ids.begin(), ids.end());
+    // A monitor with an Omarchy block offers only its own ten slots. The global rules above would
+    // fill the shelf with the slots of every lower block and create new workspaces past the
+    // highest ID on any monitor, which lands in some other monitor's block.
+    if (monitor.workspaceBlock >= 0) {
+        auto slots = blockWorkspaceSlots(state, monitor, true, true);
+        orderedIds = std::move(slots.ids);
+        nextId = slots.createTargetId;
+    }
+    const auto previewId = std::ranges::find(orderedIds, options.previewWorkspaceId) != orderedIds.end() ? options.previewWorkspaceId : activeId;
     const auto previewIt = std::ranges::find(orderedIds, previewId);
     const auto previewIndex = previewIt == orderedIds.end() ? std::size_t{0} : static_cast<std::size_t>(std::distance(orderedIds.begin(), previewIt));
 
@@ -444,7 +454,9 @@ WorkspaceWallFrame computeFocusedFrame(
     const auto monitorHeight = std::max(1.0, monitor.geometry.size.height);
     const auto cardWidth    = cardHeight * monitorWidth / monitorHeight;
     const auto railInset    = 12.0;
-    const auto railHeight   = cardHeight + railInset * 2.0;
+    const auto railHeader   = std::max(0.0, options.railHeaderHeight);
+    const auto railFooter   = std::max(0.0, options.railFooterHeight);
+    const auto railHeight   = cardHeight + railInset * 2.0 + railHeader + railFooter;
     const auto totalWidth   = static_cast<double>(orderedIds.size()) * cardWidth +
         static_cast<double>(orderedIds.empty() ? 0 : orderedIds.size() - 1) * cardGap;
     const auto railWidth    = std::min(std::max(1.0, renderSize.width - edgePad * 2.0), totalWidth + railInset * 2.0);
@@ -525,7 +537,7 @@ WorkspaceWallFrame computeFocusedFrame(
         const auto id = orderedIds[index];
         const LayoutRect rect{
             .x      = cardsX + static_cast<double>(index) * (cardWidth + cardGap),
-            .y      = topPad + railInset,
+            .y      = topPad + railInset + railHeader,
             .width  = cardWidth,
             .height = cardHeight,
         };
@@ -533,6 +545,7 @@ WorkspaceWallFrame computeFocusedFrame(
         const auto name  = found != workspaceById.end() && !found->second.name.empty() ? found->second.name : std::to_string(id);
         WorkspaceCard card{
             .workspaceId = id,
+            .number      = workspaceNumber(id, monitor.workspaceBlock),
             .name        = name,
             .rect        = rect,
             .windows     = {},
@@ -556,6 +569,7 @@ WorkspaceWallFrame computeFocusedFrame(
     const auto stageFound = workspaceById.find(previewId);
     frame.stage = {
         .workspaceId = previewId,
+        .number      = workspaceNumber(previewId, monitor.workspaceBlock),
         .name        = stageFound != workspaceById.end() && !stageFound->second.name.empty() ? stageFound->second.name : std::to_string(previewId),
         .bounds = stageBounds,
         .windows     = {},
@@ -844,18 +858,26 @@ WorkspaceWallFrame WorkspaceWallLayout::compute(
         const auto createTargetId = std::max(globalMaxId, highestVisibleId) + 1;
         ids.insert(createTargetId);
 
-        const std::vector<std::int64_t> workspaceIds(ids.begin(), ids.end());
+        std::vector<std::int64_t> workspaceIds(ids.begin(), ids.end());
+        auto                      createId = createTargetId;
+        if (monitor.workspaceBlock >= 0) {
+            auto slots   = blockWorkspaceSlots(state, monitor, false, true);
+            workspaceIds = std::move(slots.ids);
+            createId = slots.createTargetId;
+        }
         if (options.ribbon)
             return computeRibbonFrame(
-                state, monitor, renderSize, options, std::move(frame), workspaceById, workspaceIds, createTargetId);
+                state, monitor, renderSize, options, std::move(frame), workspaceById, workspaceIds, createId);
         return computeCarouselFrame(
-            state, monitor, renderSize, options, std::move(frame), workspaceById, workspaceIds, createTargetId);
+            state, monitor, renderSize, options, std::move(frame), workspaceById, workspaceIds, createId);
     }
 
     std::vector<std::int64_t> workspaceIds;
     workspaceIds.reserve(static_cast<std::size_t>(maxWorkspaceId));
     for (std::int64_t id = 1; id <= maxWorkspaceId; ++id)
         workspaceIds.push_back(id);
+    if (monitor.workspaceBlock >= 0)
+        workspaceIds = blockWorkspaceSlots(state, monitor, true, false, options.minimumWorkspaceSlots).ids;
 
     return computeGridFrame(state, monitor, renderSize, options, std::move(frame), workspaceById, workspaceIds);
 }

@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Screening: a workspace (recommended)</title>
+<style>
+body{margin:0}
+button{font:inherit;color:inherit;padding:0;text-align:left;cursor:pointer}
+.bar{height:5px;background:currentColor}
+</style>
+<style>html{background:#050b09}body{display:flex;justify-content:center;padding:24px 0}</style>
+</head>
+<body>
+<div style="width: 1440px; height: 810px; box-sizing: border-box; display: flex; flex-direction: column; background: #0f1e19; color: #dfede5; font-family: 'JetBrainsMono Nerd Font', 'JetBrains Mono', monospace; font-size: 12px; line-height: 1.4">
+
+  <!-- The Omarchy bar stays live above the overview -->
+  <div style="height: 26px; flex: none; display: flex; align-items: center; justify-content: space-between; padding: 0 12px; background: #142620">
+    <div style="display: flex; gap: 14px; align-items: center">
+      <span style="width: 10px; height: 10px; border: 1.5px solid #dfede5; box-sizing: border-box"></span>
+      <span style="color: #8bcbb1; font-weight: 700">1</span><span style="color: #91ad9f">2</span><span style="color: #91ad9f">3</span><span style="color: #91ad9f">4</span>
+    </div>
+    <span>Thursday 11:15</span>
+    <span style="color: #91ad9f">EN</span>
+  </div>
+
+  <!-- Top band: the workspaces of this monitor, as frames -->
+  <div style="height: 112px; flex: none; box-sizing: border-box; display: flex; align-items: center; justify-content: space-between; padding: 0 24px; background: #0a1713; border-bottom: 1px solid #203b31">
+    <div style="display: flex; gap: 10px; align-items: center">
+      <button aria-label="Workspace 1, 3 windows, showing" style="position: relative; width: 142px; height: 80px; box-sizing: border-box; background: #142620; border: 2px solid #8bcbb1; display: grid; grid-template-columns: 1fr 1fr; grid-template-rows: 1fr 1fr; gap: 3px; padding: 4px">
+        <span style="grid-row: 1 / 3; background: #26303a"></span><span style="background: #e9eef2"></span><span style="background: #10231c"></span>
+        <span style="position: absolute; left: 0; top: 0; min-width: 18px; height: 18px; box-sizing: border-box; padding: 0 5px; background: #8bcbb1; color: #0a1713; font-weight: 700; display: flex; align-items: center; justify-content: center">1</span>
+      </button>
+      <button aria-label="Workspace 2, 3 windows" style="position: relative; width: 142px; height: 80px; box-sizing: border-box; background: #142620; border: 2px solid #3d4a45; display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 3px; padding: 4px; opacity: 0.62">
+        <span style="background: #1b2530"></span><span style="background: #1b2530"></span><span style="background: #1b2530"></span>
+        <span style="position: absolute; left: 0; top: 0; min-width: 18px; height: 18px; box-sizing: border-box; padding: 0 5px; background: #0a1713; color: #dfede5; display: flex; align-items: center; justify-content: center">2</span>
+      </button>
+      <button aria-label="Workspace 3, empty" style="width: 142px; height: 80px; box-sizing: border-box; background: transparent; border: 1px solid #3d4a45; color: #91ad9f; font-size: 16px; display: flex; align-items: center; justify-content: center">3</button>
+      <button aria-label="Workspace 4, 1 window" style="position: relative; width: 142px; height: 80px; box-sizing: border-box; background: #142620; border: 2px solid #3d4a45; display: grid; padding: 4px; opacity: 0.62">
+        <span style="background: #1b2530"></span>
+        <span style="position: absolute; left: 0; top: 0; min-width: 18px; height: 18px; box-sizing: border-box; padding: 0 5px; background: #0a1713; color: #dfede5; display: flex; align-items: center; justify-content: center">4</span>
+      </button>
+      <button aria-label="New workspace 5" style="width: 80px; height: 80px; box-sizing: border-box; background: transparent; border: 1px dashed #64887b; color: #91ad9f; display: flex; flex-direction: column; gap: 2px; align-items: center; justify-content: center">
+        <svg aria-hidden="true" width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M8 2v12M2 8h12"/></svg>
+        <span style="font-size: 10px">New</span>
+      </button>
+    </div>
+    <div style="display: flex; flex-direction: column; align-items: flex-end; gap: 2px; color: #91ad9f">
+      <span style="color: #dfede5">HDMI-A-2</span>
+      <span>Tiled, 3 windows</span>
+    </div>
+  </div>
+
+  <!-- Stage: the workspace exactly as it is laid out, only smaller -->
+  <div style="flex: 1; min-height: 0; display: flex; align-items: center; justify-content: center; background: #0f1e19">
+    <div style="width: 940px; height: 529px; display: grid; grid-template-columns: 1fr 1fr; grid-template-rows: 1fr 1fr; gap: 8px">
+
+      <button aria-label="Chat, Microsoft Teams, selected" style="grid-row: 1 / 3; position: relative; box-sizing: border-box; border: 2px solid #8bcbb1; background: #1f2630; display: flex; overflow: hidden">
+        <span style="width: 36px; background: #171c24; display: flex; flex-direction: column; gap: 12px; padding: 14px 10px; box-sizing: border-box; color: #5d6b7c">
+          <span class="bar" style="height: 12px"></span><span class="bar" style="height: 12px; color: #7b83eb"></span><span class="bar" style="height: 12px"></span><span class="bar" style="height: 12px"></span>
+        </span>
+        <span style="width: 132px; background: #1b212a; display: flex; flex-direction: column; gap: 14px; padding: 16px 12px; box-sizing: border-box; color: #556072">
+          <span style="color: #dfe5ee; font-size: 11px; font-weight: 700">Chat</span>
+          <span class="bar" style="width: 80%"></span><span class="bar" style="width: 62%"></span><span class="bar" style="width: 74%"></span><span class="bar" style="width: 55%"></span><span class="bar" style="width: 70%"></span><span class="bar" style="width: 48%"></span><span class="bar" style="width: 66%"></span>
+        </span>
+        <span style="flex: 1; display: flex; flex-direction: column; gap: 14px; padding: 18px 16px; box-sizing: border-box; align-items: flex-end; color: #3a3f6b">
+          <span style="align-self: flex-start; color: #dfe5ee; font-size: 11px; font-weight: 700">Release channel</span>
+          <span class="bar" style="width: 52%; height: 16px"></span><span class="bar" style="width: 34%; height: 16px"></span><span class="bar" style="width: 61%; height: 30px"></span><span class="bar" style="width: 28%; height: 16px"></span><span class="bar" style="width: 46%; height: 16px"></span><span class="bar" style="width: 57%; height: 30px"></span><span class="bar" style="width: 31%; height: 16px"></span>
+        </span>
+        <span aria-hidden="true" style="position: absolute; right: 0; top: 0; width: 22px; height: 22px; background: #8bcbb1; color: #0a1713; display: flex; align-items: center; justify-content: center">
+          <svg width="10" height="10" viewBox="0 0 10 10" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M1 1l8 8M9 1l-8 8"/></svg>
+        </span>
+      </button>
+
+      <button aria-label="Manage your flows, Power Automate, Chromium" style="box-sizing: border-box; border: 2px solid #3d4a45; background: #f3f5f7; display: flex; flex-direction: column; overflow: hidden; opacity: 0.5">
+        <span style="height: 22px; background: #0f6cbd; flex: none"></span>
+        <span style="flex: 1; display: flex; gap: 14px; padding: 14px; color: #b9c2cc">
+          <span style="width: 70px; display: flex; flex-direction: column; gap: 10px"><span class="bar"></span><span class="bar"></span><span class="bar"></span><span class="bar"></span><span class="bar"></span></span>
+          <span style="flex: 1; display: flex; flex-direction: column; gap: 10px"><span class="bar" style="width: 60%; height: 9px; color: #5b6672"></span><span class="bar" style="width: 85%"></span><span class="bar" style="width: 70%"></span><span class="bar" style="width: 78%"></span><span class="bar" style="width: 40%"></span></span>
+        </span>
+      </button>
+
+      <button aria-label="lazydocker, terminal" style="box-sizing: border-box; border: 2px solid #3d4a45; background: #10231c; display: grid; grid-template-columns: 2fr 3fr; gap: 10px; padding: 12px; overflow: hidden; opacity: 0.5; color: #6fae95">
+        <span style="border: 1px solid #3c6b5a; display: flex; flex-direction: column; gap: 8px; padding: 9px"><span class="bar" style="width: 85%"></span><span class="bar" style="width: 70%"></span><span class="bar" style="width: 78%"></span><span class="bar" style="width: 60%"></span></span>
+        <span style="border: 1px solid #3c6b5a; display: flex; flex-direction: column; gap: 8px; padding: 9px"><span class="bar" style="width: 55%"></span><span class="bar" style="width: 80%"></span><span class="bar" style="width: 42%"></span><span class="bar" style="width: 68%"></span><span class="bar" style="width: 74%"></span><span class="bar" style="width: 36%"></span></span>
+      </button>
+    </div>
+  </div>
+
+  <!-- Bottom band: what is lit, and what the keys do -->
+  <div style="height: 92px; flex: none; box-sizing: border-box; display: flex; align-items: center; justify-content: space-between; gap: 32px; padding: 0 24px; background: #0a1713; border-top: 1px solid #203b31">
+    <div style="display: flex; flex-direction: column; gap: 4px; min-width: 0">
+      <span style="font-size: 22px; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">Chat | Microsoft Teams</span>
+      <span style="color: #91ad9f">Chromium on workspace 1</span>
+    </div>
+    <div style="display: flex; gap: 22px; align-items: center; color: #91ad9f; flex: none">
+      <span style="display: flex; gap: 8px; align-items: center"><span style="border: 1px solid #64887b; padding: 2px 7px; color: #dfede5">Enter</span>focus</span>
+      <span style="display: flex; gap: 8px; align-items: center"><span style="border: 1px solid #64887b; padding: 2px 7px; color: #dfede5">1-0</span>workspace</span>
+      <span style="display: flex; gap: 8px; align-items: center"><span style="border: 1px solid #64887b; padding: 2px 7px; color: #dfede5">Q</span>close window</span>
+      <span style="display: flex; gap: 8px; align-items: center"><span style="border: 1px solid #64887b; padding: 2px 7px; color: #dfede5">Esc</span>back to desktop</span>
+    </div>
+  </div>
+</div>
+</body>
+</html>

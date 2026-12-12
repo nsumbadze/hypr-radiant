@@ -23,6 +23,8 @@ struct SearchSuggestion {
     std::string          context;
     std::string          appClass;
     std::size_t          windowCount = 0;
+    /// For a workspace: the number it is shown as, which is its slot on a monitor with a block.
+    std::int64_t         number      = -1;
 };
 
 [[nodiscard]] std::vector<SearchSuggestion> buildSearchSuggestions(const RadiantState& state, std::string_view query);

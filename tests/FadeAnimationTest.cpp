@@ -114,9 +114,26 @@ void hiddenFadeIsMonotonicAndReachesZero() {
     assert(!animation.renderable());
 }
 
+void easeOutMatchesTheShellCurve() {
+    // cubic-bezier(0.23, 1, 0.32, 1): most of the distance is covered early, in either direction.
+    for (const auto opening : {true, false}) {
+        assert(easedAnimationProgress(AnimationCurve::EaseOut, 0.0, opening) == 0.0);
+        assert(easedAnimationProgress(AnimationCurve::EaseOut, 1.0, opening) == 1.0);
+        assert(easedAnimationProgress(AnimationCurve::EaseOut, 0.25, opening) > 0.6);
+        assert(easedAnimationProgress(AnimationCurve::EaseOut, 0.5, opening) > 0.9);
+        auto previous = 0.0;
+        for (int step = 1; step <= 100; ++step) {
+            const auto value = easedAnimationProgress(AnimationCurve::EaseOut, step / 100.0, opening);
+            assert(value >= previous && value <= 1.0);
+            previous = value;
+        }
+    }
+}
+
 } // namespace
 
 int main() {
+    easeOutMatchesTheShellCurve();
     hideImmediateResetsToInvisible();
     zeroDurationVisibilityJumpRendersImmediately();
     positiveDurationVisibilityStartsRunning();

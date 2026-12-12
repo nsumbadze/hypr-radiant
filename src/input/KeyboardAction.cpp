@@ -38,9 +38,10 @@ KeyboardAction resolveKeyboardAction(
         };
     }
 
-    // There is no workspace zero, but zero remains valid search text.
+    // Zero is the tenth workspace, as on the number row of the desktop's own workspace binds. It
+    // remains valid search text.
     if (key == KEY_0 && !searching)
-        return {};
+        return {.type = KeyboardActionType::JumpWorkspace, .workspaceId = 10};
 
     if (key == KEY_LEFT)
         return {.type = KeyboardActionType::Move, .direction = NavigationDirection::Left};

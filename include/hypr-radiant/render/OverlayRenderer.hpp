@@ -80,6 +80,9 @@ class OverlayRenderer {
     [[nodiscard]] bool           active() const noexcept;
     [[nodiscard]] bool           searchActive() const noexcept;
     [[nodiscard]] bool           preferencesVisible() const noexcept;
+    /// The workspace a number key means on the monitor the selection is on: that slot of the
+    /// monitor's Omarchy block, or the plain workspace ID on a desktop without blocks.
+    [[nodiscard]] OverviewTarget workspaceTargetForNumber(std::int64_t number) const;
     [[nodiscard]] bool           workspaceShelfVisible() const noexcept;
     [[nodiscard]] OverviewMode   mode() const noexcept;
     [[nodiscard]] OverviewTarget selectedTarget() const noexcept;
@@ -122,6 +125,22 @@ class OverlayRenderer {
     void renderSearchPanel(const WorkspaceWallFrame& frame, double alpha, const CRegion& damage);
     void renderPreferencesPanel(const WorkspaceWallFrame& frame, double alpha, const CRegion& damage);
     void refreshChromeStyle();
+    [[nodiscard]] std::string preferenceRowLabel(PreferenceControl control) const;
+    [[nodiscard]] int         activePreferenceOption(PreferenceControl control) const;
+    [[nodiscard]] std::string preferenceOptionLabel(PreferenceControl control, int value) const;
+
+    // The Omarchy appearance. It paints the same frames, with the same geometry and hit targets,
+    // the way Omarchy's shell paints its panels; see OverlayRendererShell.cpp.
+    [[nodiscard]] bool shellAppearance() const noexcept;
+    void renderShellBackdrop(const CBox& box, double alpha, const CRegion& damage);
+    void renderShellStageFrame(const WorkspaceWallFrame& frame, double alpha, const CRegion& damage);
+    void renderShellShelf(const WorkspaceWallFrame& frame, const WorkspaceWallFrame* previousFrame, double railAlpha, double railOffset,
+        double transition, const CRegion& damage);
+    void renderShellStageWindows(const WorkspaceWallFrame& frame, const StageContext& ctx, const CRegion& damage);
+    void renderShellHintDock(const WorkspaceWallFrame& frame, double contentAlpha, const CRegion& damage);
+    void renderShellPreferencesPanel(const WorkspaceWallFrame& frame, double alpha, const CRegion& damage);
+    void renderShellSearchPanel(const WorkspaceWallFrame& frame, double alpha, const CRegion& damage);
+    void renderShellDragCard(const WindowCard& window, const LayoutRect& rect, double alpha, double lift, const CRegion& damage);
     void drawChromeRect(const CBox& box, CHyprColor color, const CRegion& damage, int radiantRound, bool blur = false) const;
     void drawSelectedBorder(const CBox& box, CHyprColor fallback, int radiantRound, int radiantWidth, int outset = 0) const;
     void drawInactiveBorder(const CBox& box, CHyprColor fallback, int radiantRound, int radiantWidth, int outset = 0) const;

@@ -23,6 +23,8 @@ bool ChromeStyle::usesRadiantGradient() const {
 std::string chromeStyleDescription(const ChromeStyle& style) {
     std::string description = style.preset == ChromePreset::Native ? "Desktop borders" : style.preset == ChromePreset::Flat ? "Fixed style"
                                                                                                                 : "Radiant style";
+    if (style.preset == ChromePreset::Omarchy)
+        description = "Omarchy shell";
     if (style.nativeUnavailable)
         description = "Desktop unavailable; Square fallback";
     description += ": ";
@@ -37,6 +39,8 @@ ChromePreset parseChromePreset(std::string_view value) {
         return ChromePreset::Native;
     if (value == "flat")
         return ChromePreset::Flat;
+    if (value == "omarchy")
+        return ChromePreset::Omarchy;
     return ChromePreset::Radiant;
 }
 
@@ -69,6 +73,13 @@ ChromeStyle resolveChromeStyle(const ChromeInputs& inputs) {
             style.borderSize        = 2;
             style.nativeUnavailable = true;
         }
+    } else if (inputs.preset == ChromePreset::Omarchy) {
+        // The shell's panels take their corners from Hyprland and draw a fixed 2px border in the
+        // theme's own colours, so only the rounding is read from the desktop. Square is what the
+        // shell itself falls back to, so a missing decoration is not reported as unavailable.
+        style.rounding   = inputs.native ? std::clamp(inputs.native->rounding, 0, 40) : 0;
+        style.borderSize = 2;
+        style.effects    = false;
     }
 
     if (inputs.roundingOverride >= 0)

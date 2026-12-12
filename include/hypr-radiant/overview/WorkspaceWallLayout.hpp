@@ -35,6 +35,8 @@ enum class OverviewMode {
 
 struct WorkspaceCard {
     std::int64_t            workspaceId = -1;
+    /// What the card is numbered as on screen: the slot in the monitor's block, or the ID.
+    std::int64_t            number      = -1;
     std::string             name;
     LayoutRect              rect;
     std::vector<WindowCard> windows;
@@ -51,6 +53,7 @@ struct WorkspaceRail {
 
 struct WorkspaceStage {
     std::int64_t              workspaceId = -1;
+    std::int64_t              number      = -1;
     std::string               name;
     LayoutRect                bounds;
     std::vector<WindowCard>   windows;
@@ -81,6 +84,10 @@ struct WorkspaceWallOptions {
     std::int64_t previewWorkspaceId = -1;
     OverviewMode mode = OverviewMode::Spatial;
     std::string  applicationFilter;
+    /// Room reserved inside the Stage shelf above and below its workspace cards, for an
+    /// appearance that gives the shelf a heading or a footer. Zero leaves the shelf as it was.
+    double railHeaderHeight = 0.0;
+    double railFooterHeight = 0.0;
 };
 
 [[nodiscard]] WorkspaceWallOptions scaledSpacing(WorkspaceWallOptions options, double multiplier);

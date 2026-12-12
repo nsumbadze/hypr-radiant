@@ -23,7 +23,14 @@ void Log::CLogger::log(Hyprutils::CLI::eLogLevel, const std::string_view&) {}
 
 namespace Config::Values {
 
+#if HYPR_RADIANT_HYPRLAND_0_57
+IValue::IValue(Supplementary::PropRefreshBits, const char*) {}
+std::optional<const char*> IValue::deprecationNotice() const {
+    return std::nullopt;
+}
+#else
 IValue::IValue(Supplementary::PropRefreshBits) {}
+#endif
 const char* IValue::name() const {
     return configValueNames.at(this).c_str();
 }

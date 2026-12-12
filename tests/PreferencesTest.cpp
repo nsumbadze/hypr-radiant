@@ -88,6 +88,10 @@ void parsesCustomizationPreferences() {
     assert(parsePreferences("chrome = radiant\n").chrome == ChromePreference::Radiant);
     assert(parsePreferences("chrome = native\n").chrome == ChromePreference::Native);
     assert(parsePreferences("chrome = flat\n").chrome == ChromePreference::Flat);
+    assert(parsePreferences("chrome = omarchy\n").chrome == ChromePreference::Omarchy);
+    PreferencesState omarchy;
+    omarchy.chrome = ChromePreference::Omarchy;
+    assert(parsePreferences(serializePreferences(omarchy)) == omarchy);
     assert(parsePreferences("chrome = surprise\n").chrome == ChromePreference::FollowConfig);
     assert(parsePreferences("shelf = auto\n").shelf == ShelfPreference::Auto);
     assert(parsePreferences("shelf = always\n").shelf == ShelfPreference::Always);
@@ -97,6 +101,9 @@ void parsesCustomizationPreferences() {
     assert(label(ChromePreference::Radiant) == "Radiant");
     assert(label(ChromePreference::Native) == "Match desktop");
     assert(label(ChromePreference::Flat) == "Square");
+    assert(label(ChromePreference::Omarchy) == "Omarchy");
+    // The settings panel indexes its buttons by these values, so their order is part of the format.
+    assert(static_cast<int>(ChromePreference::Flat) == 3 && static_cast<int>(ChromePreference::Omarchy) == 4);
     assert(label(ShelfPreference::Hidden) == "HIDDEN");
 }
 
@@ -142,6 +149,12 @@ int main() {
         assert(preferenceUpdate(changed, changed) == PreferenceUpdate::None);
         assert(preferenceUpdate(changed, original) == PreferenceUpdate::Repaint);
     }
+    // The Omarchy appearance reshapes the shelf, so entering or leaving it rebuilds the layout.
+    auto omarchy = original;
+    omarchy.chrome = ChromePreference::Omarchy;
+    assert(preferenceUpdate(original, omarchy) == PreferenceUpdate::RebuildLayout);
+    assert(preferenceUpdate(omarchy, original) == PreferenceUpdate::RebuildLayout);
+    assert(preferenceUpdate(omarchy, omarchy) == PreferenceUpdate::None);
     auto changed = original;
     changed.shelf = ShelfPreference::Always;
     assert(preferenceUpdate(original, changed) == PreferenceUpdate::Repaint);

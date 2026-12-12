@@ -45,10 +45,10 @@ bool RadiantConfig::registerValues(HANDLE handle) {
         "plugin:radiant:gesture_distance", "Trackpad travel required to fully open the overview.", static_cast<float>(DEFAULT_GESTURE_DISTANCE),
         Config::Values::SFloatValueOptions{.min = 120.0F, .max = 800.0F});
     m_shortcutEnabled = makeShared<Config::Values::CIntValue>(
-        "plugin:radiant:shortcut_enabled", "Register SUPER+A as the default overview shortcut.", DEFAULT_SHORTCUT_ENABLED ? 1 : 0,
+        "plugin:radiant:shortcut_enabled", "Register the default overview shortcut: SUPER+A, or SUPER+R when SUPER+A is taken.", DEFAULT_SHORTCUT_ENABLED ? 1 : 0,
         Config::Values::SIntValueOptions{.min = 0, .max = 1});
     m_chrome = makeShared<Config::Values::CStringValue>(
-        "plugin:radiant:chrome", "Overlay chrome preset: radiant, native, or flat.", "radiant");
+        "plugin:radiant:chrome", "Overlay chrome preset: auto, radiant, native, flat, or omarchy.", "auto");
     m_rounding = makeShared<Config::Values::CIntValue>(
         "plugin:radiant:rounding", "Overlay corner radius, or -1 to follow the chrome preset.", -1,
         Config::Values::SIntValueOptions{.min = -1, .max = 40});
@@ -142,7 +142,14 @@ bool RadiantConfig::shortcutEnabled() const {
 }
 
 ChromePreset RadiantConfig::chromePreset() const {
-    return m_chrome ? parseChromePreset(m_chrome->value()) : ChromePreset::Radiant;
+    if (!m_chrome)
+        return ChromePreset::Radiant;
+    // Auto matches the desktop wherever an Omarchy theme is present, since the overview already
+    // takes its colours from that theme and rounded, shadowed cards read as foreign next to
+    // Omarchy's square, bordered windows. Elsewhere it keeps Radiant's own look.
+    if (m_chrome->value() == "auto")
+        return m_palette.loaded ? ChromePreset::Native : ChromePreset::Radiant;
+    return parseChromePreset(m_chrome->value());
 }
 
 int RadiantConfig::roundingOverride() const {
@@ -207,7 +214,12 @@ LayoutMode RadiantConfig::layoutMode() const {
 }
 
 void RadiantConfig::refreshPalette(std::string_view themeSlug) {
-    m_palette = loadOmarchyPalette(themeSlug);
+    m_palette     = loadOmarchyPalette(themeSlug);
+    m_shellTokens = loadShellTokens(themeSlug, m_palette);
+}
+
+const ShellTokens& RadiantConfig::shellTokens() const {
+    return m_shellTokens;
 }
 
 const OmarchyPalette& RadiantConfig::palette() const {

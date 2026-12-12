@@ -16,6 +16,8 @@ class HyprlandDecorationReader {
     HyprlandDecorationReader& operator=(const HyprlandDecorationReader&) = delete;
 
     [[nodiscard]] std::optional<NativeDecoration> read() const;
+    /// Hyprland's `animations:enabled`, which `omarchy toggle animations` flips. True when unknown.
+    [[nodiscard]] bool animationsEnabled() const;
 
   private:
     class Impl;

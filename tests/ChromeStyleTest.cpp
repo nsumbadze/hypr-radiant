@@ -110,9 +110,34 @@ void descriptionsReflectOverridesAndZeroBorders() {
     assert(resolveChromeStyle(inputs).radius(14, 20) == 0);
 }
 
+void omarchyFollowsTheShellNotTheWindowBorders() {
+    ChromeInputs inputs;
+    inputs.preset = ChromePreset::Omarchy;
+    inputs.native = NativeDecoration{.rounding = 6, .borderSize = 5, .activeBorder = gradient(0.8F), .inactiveBorder = gradient(0.2F)};
+    const auto style = resolveChromeStyle(inputs);
+    // Corners come from the desktop; the border is the shell's own 2px, in the shell's colours.
+    assert(style.preset == ChromePreset::Omarchy);
+    assert(style.radius(18) == 6);
+    assert(style.borderWidth(1) == 2);
+    assert(!style.selectedBorder && !style.inactiveBorder);
+    assert(!style.effects);
+    assert(!style.usesRadiantGradient());
+    assert(chromeStyleDescription(style) == "Omarchy shell: 6px corners, 2px borders; effects off");
+
+    // Without a readable decoration it is square, which is the shell's fallback, not an error.
+    inputs.native.reset();
+    const auto square = resolveChromeStyle(inputs);
+    assert(square.radius(18, 4) == 0);
+    assert(!square.nativeUnavailable);
+    assert(chromeStyleDescription(square) == "Omarchy shell: square corners, 2px borders; effects off");
+
+    assert(parseChromePreset("omarchy") == ChromePreset::Omarchy);
+}
+
 } // namespace
 
 int main() {
+    omarchyFollowsTheShellNotTheWindowBorders();
     presetSwitchingDoesNotRetainPreviousStyle();
     descriptionsReflectOverridesAndZeroBorders();
     radiantPassesThroughLiterals();

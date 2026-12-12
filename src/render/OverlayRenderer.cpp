@@ -1,15 +1,28 @@
 #include <hypr-radiant/overview/OverlayGeometry.hpp>
 #include <hypr-radiant/render/OverlayRenderer.hpp>
+#include <hypr-radiant/overview/MonitorWorkspaces.hpp>
 #include <hypr-radiant/HyprlandCompat.hpp>
 #include <hypr-radiant/overview/AppIdentity.hpp>
 #include <hypr-radiant/Log.hpp>
 #include <hypr-radiant/overview/SearchPanelGeometry.hpp>
 #include <hypr-radiant/overview/StageTransform.hpp>
+#include <hypr-radiant/render/ShellStyle.hpp>
 #include <hypr-radiant/render/Theme.hpp>
 
+#include "DrawPrimitives.hpp"
+#include "RenderPass.hpp"
+
 #include <hyprland/src/Compositor.hpp>
+#if HYPR_RADIANT_HYPRLAND_0_57
+#include <hyprland/src/desktop/view/window/Window.hpp>
+#else
 #include <hyprland/src/desktop/view/Window.hpp>
+#endif
+#if HYPR_RADIANT_HYPRLAND_0_57
+#include <hyprland/src/workspace/HLWorkspace.hpp>
+#else
 #include <hyprland/src/desktop/Workspace.hpp>
+#endif
 #include <hyprland/src/desktop/state/FocusState.hpp>
 #include <hyprland/src/event/EventBus.hpp>
 #include <hyprland/src/helpers/Color.hpp>
@@ -43,11 +56,6 @@ constexpr auto DOCK_BAND_HEIGHT = 92.0;
 constexpr auto CLOSE_REVEAL_MS = 140;
 constexpr auto CLOSE_HOT_MS    = 110;
 
-double easedProgress(double value) {
-    const auto clamped = std::clamp(value, 0.0, 1.0);
-    return clamped * clamped * (3.0 - 2.0 * clamped);
-}
-
 struct CarouselMotion {
     double startScale;
     double verticalTravel;
@@ -80,87 +88,6 @@ constexpr CarouselMotion carouselMotion(MotionPreference preference) noexcept {
         return {.startScale = 0.94, .verticalTravel = 12.0, .wallVerticalTravel = 28.0, .horizontalTravel = 0.0, .staggerSpan = 0.13, .stageStartScale = 1.08, .stageVerticalTravel = 0.0, .stageHorizontalTravel = 0.0, .alternateHorizontal = false, .sweepFromEdges = false, .stageAlternateHorizontal = false};
     }
     return {.startScale = 0.94, .verticalTravel = 12.0, .wallVerticalTravel = 28.0, .horizontalTravel = 0.0, .staggerSpan = 0.13, .stageStartScale = 1.08, .stageVerticalTravel = 0.0, .stageHorizontalTravel = 0.0, .alternateHorizontal = false, .sweepFromEdges = false, .stageAlternateHorizontal = false};
-}
-
-CBox boxFor(const LayoutRect& rect) {
-    return CBox{std::round(rect.x), std::round(rect.y), std::round(rect.width), std::round(rect.height)};
-}
-
-CBox insetBox(const CBox& box, double amount) {
-    return CBox{
-        box.x + amount,
-        box.y + amount,
-        std::max(0.0, box.w - amount * 2.0),
-        std::max(0.0, box.h - amount * 2.0),
-    };
-}
-
-void drawRect(const CBox& box, CHyprColor color, const CRegion& damage, int round = 0, bool blur = false) {
-    if (!g_pHyprRenderer || box.w <= 0.0 || box.h <= 0.0)
-        return;
-
-    (void)damage;
-
-    CRectPassElement::SRectData data;
-    data.box   = box;
-    data.color = color;
-    data.round = round;
-    data.blur  = blur;
-    data.blurA = color.a;
-
-    g_pHyprRenderer->m_renderPass.add(makeUnique<CRectPassElement>(data));
-}
-
-// Single-stop border. Folds in the g_pHyprRenderer guard that four of the seven old call sites were
-// missing, so a border can never be the thing that dereferences a null renderer.
-void drawBorder(const CBox& box, CHyprColor color, int round, int borderSize) {
-    if (!g_pHyprRenderer || box.w <= 0.0 || box.h <= 0.0 || borderSize <= 0)
-        return;
-
-    CBorderPassElement::SBorderData border;
-    border.box        = box;
-    border.grad1      = Config::CGradientValueData{color};
-    border.a          = static_cast<float>(color.a);
-    border.round      = round;
-    border.borderSize = borderSize;
-    g_pHyprRenderer->m_renderPass.add(makeUnique<CBorderPassElement>(border));
-}
-
-// Two-stop gradient border at an angle — Hyprland's own border idiom, used by the dock rim.
-void drawBorder(const CBox& box, CHyprColor from, CHyprColor to, float angle, float alpha, int round, int borderSize) {
-    if (!g_pHyprRenderer || box.w <= 0.0 || box.h <= 0.0 || borderSize <= 0)
-        return;
-
-    CBorderPassElement::SBorderData border;
-    border.box        = box;
-    border.grad1      = Config::CGradientValueData{std::vector<CHyprColor>{from, to}, angle};
-    border.a          = alpha;
-    border.round      = round;
-    border.borderSize = borderSize;
-    g_pHyprRenderer->m_renderPass.add(makeUnique<CBorderPassElement>(border));
-}
-
-void drawBorder(const CBox& box, const BorderGradient& gradient, float alpha, int round, int borderSize) {
-    if (!g_pHyprRenderer || box.w <= 0.0 || box.h <= 0.0 || borderSize <= 0 || gradient.stops.empty())
-        return;
-
-    std::vector<CHyprColor> colors;
-    colors.reserve(gradient.stops.size());
-    for (const auto& stop : gradient.stops)
-        colors.emplace_back(stop.red, stop.green, stop.blue, stop.alpha);
-
-    CBorderPassElement::SBorderData border;
-    border.box        = box;
-    border.grad1      = Config::CGradientValueData{std::move(colors), gradient.angle};
-    border.a          = alpha;
-    border.round      = round;
-    border.borderSize = borderSize;
-    g_pHyprRenderer->m_renderPass.add(makeUnique<CBorderPassElement>(border));
-}
-
-CHyprColor withAlpha(CHyprColor color, double multiplier) {
-    color.a *= multiplier;
-    return color;
 }
 
 void drawSignalLock(const LayoutRect& rect, double progress, CHyprColor color, double alpha, const CRegion& damage) {
@@ -223,14 +150,6 @@ void drawSignalLock(const LayoutRect& rect, double progress, CHyprColor color, d
     drawRect({right - weight, bottom - cornerLength, weight, cornerLength}, withAlpha(color, cornerAlpha), damage, 1);
 }
 
-CHyprColor tintedSurface(CHyprColor surface, CHyprColor tint, double amount) {
-    const auto mix = static_cast<float>(std::clamp(amount, 0.0, 1.0));
-    surface.r = std::lerp(surface.r, tint.r, mix);
-    surface.g = std::lerp(surface.g, tint.g, mix);
-    surface.b = std::lerp(surface.b, tint.b, mix);
-    return surface;
-}
-
 const MonitorSnapshot* findMonitorSnapshot(const RadiantState& state, std::int64_t id) {
     const auto it = std::ranges::find(state.monitors, id, &MonitorSnapshot::id);
     return it == state.monitors.end() ? nullptr : &*it;
@@ -276,16 +195,6 @@ bool targetInFrame(const WorkspaceWallFrame& frame, OverviewTarget target) {
     return false;
 }
 
-PHLWINDOW findLiveWindow(std::uint64_t stableId) {
-    if (!g_pCompositor)
-        return nullptr;
-
-    const auto& windows = HyprlandCompat::windows();
-    const auto it = std::ranges::find_if(windows,
-        [stableId](const PHLWINDOW& window) { return window && window->m_stableID == stableId && window->m_isMapped; });
-    return it == windows.end() ? nullptr : *it;
-}
-
 SP<Render::ITexture> currentSurfaceTexture(const SP<CWLSurfaceResource>& surface) {
     if (!surface)
         return nullptr;
@@ -325,14 +234,15 @@ MonitorSnapshot snapshotForCurrentMonitor(const PHLMONITOR& monitor) {
     };
 
     if (monitor->m_activeWorkspace) {
-        snapshot.activeWorkspaceId   = monitor->m_activeWorkspace->m_id;
-        snapshot.activeWorkspaceName = monitor->m_activeWorkspace->m_name;
+        snapshot.activeWorkspaceId   = HyprlandCompat::workspaceId(monitor->m_activeWorkspace);
+        snapshot.activeWorkspaceName = HyprlandCompat::workspaceName(monitor->m_activeWorkspace);
     }
 
     return snapshot;
 }
 
-WorkspaceWallOptions layoutOptionsFor(LayoutMode mode, std::int64_t previewWorkspaceId, OverviewMode overviewMode, const std::string& applicationFilter) {
+WorkspaceWallOptions layoutOptionsFor(LayoutMode mode, std::int64_t previewWorkspaceId, OverviewMode overviewMode, const std::string& applicationFilter,
+    bool shellShelf) {
     if (mode == LayoutMode::WorkspaceWall)
         return {};
 
@@ -377,6 +287,9 @@ WorkspaceWallOptions layoutOptionsFor(LayoutMode mode, std::int64_t previewWorks
         .previewWorkspaceId    = previewWorkspaceId,
         .mode                  = overviewMode,
         .applicationFilter     = applicationFilter,
+        // The Omarchy appearance draws the shelf as a panel with a heading and a slot track.
+        .railHeaderHeight = shellShelf ? SHELL_SHELF_HEADER_HEIGHT : 0.0,
+        .railFooterHeight = shellShelf ? SHELL_SHELF_FOOTER_HEIGHT : 0.0,
     };
 }
 
@@ -393,7 +306,7 @@ void OverlayRenderer::refreshChromeStyle() {
         .borderSizeOverride = m_config.borderSizeOverride(),
         .borderColorOverride = m_config.borderColorOverride(),
         .effects = m_config.effectsMode(),
-        .native = preset == ChromePreset::Native ? m_decoration.read() : std::nullopt,
+        .native = preset == ChromePreset::Native || preset == ChromePreset::Omarchy ? m_decoration.read() : std::nullopt,
     });
     if (m_chrome.nativeUnavailable && !m_nativeWarningIssued) {
         log::warn("native chrome is unavailable; using the flat preset for this session");
@@ -430,7 +343,21 @@ void OverlayRenderer::install() {
     if (!Event::bus())
         throw std::runtime_error{"hypr-radiant: Hyprland event bus is not available"};
 
-    m_renderStageListener = Event::bus()->m_events.render.stage.listen([this](eRenderStage stage) { onRenderStage(stage); });
+    m_renderStageListener = Event::bus()->m_events.render.stage.listen(
+#if HYPR_RADIANT_HYPRLAND_0_57
+        [this](const Event::SRenderStageEvent& event) {
+            // The context is only lent for this emission; stages without one cannot take pass elements.
+            if (!event.context)
+                return;
+            RenderPass::RenderStageScope scope{&event.context->get()};
+            onRenderStage(event.stage);
+        });
+#else
+        [this](eRenderStage stage) {
+            RenderPass::RenderStageScope scope;
+            onRenderStage(stage);
+        });
+#endif
     m_monitorLayoutListener = Event::bus()->m_events.monitor.layoutChanged.listen([this]() {
         if (!m_animation.targetVisible() && !m_animation.renderable())
             return;
@@ -448,9 +375,9 @@ void OverlayRenderer::uninstall() {
 
 void OverlayRenderer::beginSession(RadiantState state, OverviewMode mode, std::string applicationFilter, int stageDurationMs,
     const std::function<OverviewTarget(const WorkspaceWallFrame&)>& selectInitial) {
-    applyMotionProfile();
     m_nativeWarningIssued = false;
     refreshChromeStyle();
+    applyMotionProfile();
     m_mode              = mode;
     m_applicationFilter = std::move(applicationFilter);
     m_state             = std::move(state);
@@ -1378,7 +1305,7 @@ void OverlayRenderer::renderCurrentMonitor(double alpha) {
     if (!g_pHyprRenderer || !g_pCompositor)
         return;
 
-    const auto monitor = g_pHyprRenderer->renderData().pMonitor.lock();
+    const auto monitor = RenderPass::monitor();
 
     if (!HyprlandCompat::monitorExists(monitor))
         return;
@@ -1390,7 +1317,7 @@ void OverlayRenderer::renderCurrentMonitor(double alpha) {
         return;
 
     auto box = CBox{0, 0, width, height};
-    const auto& damage = g_pHyprRenderer->renderData().damage;
+    const auto damage = RenderPass::damage();
     const auto backdropAlpha = alpha * m_config.opacity();
 
     // Frosted glass: a lifted step off the theme background rather than the background itself,
@@ -1398,6 +1325,17 @@ void OverlayRenderer::renderCurrentMonitor(double alpha) {
     // Both overview layouts follow the live Omarchy background. The old wall path used a fixed
     // green-black backdrop, so changing themes updated its accent but left most of the screen
     // behind in the previous design's palette.
+    if (shellAppearance()) {
+        renderShellBackdrop(box, alpha, damage);
+        if (const auto* shellFrame = frameForMonitor(monitor->m_id);
+            shellFrame && std::abs(shellFrame->bounds.width - width) <= 1.0 && std::abs(shellFrame->bounds.height - height) <= 1.0) {
+            renderFrame(*shellFrame, alpha, damage);
+            renderShellHintDock(*shellFrame, alpha, damage);
+            renderShellPreferencesPanel(*shellFrame, alpha, damage);
+        }
+        return;
+    }
+
     auto backdrop = surfaceColor(0.055F, effectiveLayoutMode() == LayoutMode::Stage ? 0.70 : 0.40);
     if (effectiveLayoutMode() == LayoutMode::WorkspaceWall || effectiveLayoutMode() == LayoutMode::Carousel ||
         effectiveLayoutMode() == LayoutMode::Ribbon)
@@ -1439,7 +1377,7 @@ void OverlayRenderer::rebuildFrames() {
                 m_selectedTarget.workspaceId : snapshot.activeWorkspaceId;
             m_frameBoundsByMonitor[snapshot.id] = globalBoundsForMonitor(monitor);
             m_frames.push_back(m_layout.compute(m_state, snapshot, renderSize,
-                scaledSpacing(layoutOptionsFor(effectiveLayoutMode(), previewWorkspaceId, m_mode, m_applicationFilter), m_config.spacing())));
+                scaledSpacing(layoutOptionsFor(effectiveLayoutMode(), previewWorkspaceId, m_mode, m_applicationFilter, shellAppearance()), m_config.spacing())));
         }
     }
 
@@ -1458,7 +1396,7 @@ void OverlayRenderer::rebuildFrames() {
             const auto previewWorkspaceId = monitor.id == m_selectedFrameMonitorId && m_selectedTarget.workspaceId > 0 ?
                 m_selectedTarget.workspaceId : monitor.activeWorkspaceId;
             m_frames.push_back(m_layout.compute(m_state, monitor, renderSize,
-                scaledSpacing(layoutOptionsFor(effectiveLayoutMode(), previewWorkspaceId, m_mode, m_applicationFilter), m_config.spacing())));
+                scaledSpacing(layoutOptionsFor(effectiveLayoutMode(), previewWorkspaceId, m_mode, m_applicationFilter, shellAppearance()), m_config.spacing())));
         }
     }
 
@@ -1743,7 +1681,7 @@ void OverlayRenderer::renderFrame(const WorkspaceWallFrame& frame, double alpha,
                                                                         : 0.075)),
                 damage);
         }
-        const auto workspaceCode = std::format("{:02}", workspace.workspaceId);
+        const auto workspaceCode = std::format("{:02}", workspace.number > 0 ? workspace.number : workspace.workspaceId);
         const auto workspaceLabel = workspace.createTarget ? std::string{"+"} :
             workspace.name.empty() || workspace.name == std::to_string(workspace.workspaceId) ? workspaceCode : workspace.name;
         if (!frame.ribbon) {
@@ -1987,6 +1925,96 @@ void OverlayRenderer::renderHintDock(const WorkspaceWallFrame& frame, double con
     }
 }
 
+std::string OverlayRenderer::preferenceRowLabel(PreferenceControl control) const {
+    switch (control) {
+    case PreferenceControl::WorkspaceView:
+        return "WORKSPACE";
+    case PreferenceControl::WindowView:
+        return "WINDOWS";
+    case PreferenceControl::Shelf:
+        return "Workspace bar";
+    case PreferenceControl::WindowNavigation:
+        return "Arrow-key behavior";
+    case PreferenceControl::Motion:
+        return "MOTION";
+    case PreferenceControl::Chrome:
+        return "Appearance";
+    case PreferenceControl::NativeTheme:
+        return "THEME";
+    case PreferenceControl::None:
+    case PreferenceControl::AppExpose:
+    case PreferenceControl::Close:
+        return {};
+    }
+    return {};
+}
+
+int OverlayRenderer::activePreferenceOption(PreferenceControl control) const {
+    switch (control) {
+    case PreferenceControl::WorkspaceView:
+        if (effectiveLayoutMode() == LayoutMode::WorkspaceWall)
+            return 1;
+        if (effectiveLayoutMode() == LayoutMode::Carousel)
+            return 2;
+        if (effectiveLayoutMode() == LayoutMode::Ribbon)
+            return 3;
+        return 0;
+    case PreferenceControl::WindowView:
+        return static_cast<int>(m_preferences.state().windowView);
+    case PreferenceControl::Shelf:
+        return static_cast<int>(m_preferences.state().shelf);
+    case PreferenceControl::WindowNavigation:
+        return static_cast<int>(m_preferences.state().windowNavigation);
+    case PreferenceControl::Motion:
+        return static_cast<int>(m_preferences.state().motion);
+    case PreferenceControl::Chrome:
+        return static_cast<int>(m_preferences.state().chrome);
+    case PreferenceControl::NativeTheme:
+        return 1;
+    case PreferenceControl::None:
+    case PreferenceControl::AppExpose:
+    case PreferenceControl::Close:
+        return -1;
+    }
+    return -1;
+}
+
+std::string OverlayRenderer::preferenceOptionLabel(PreferenceControl control, int value) const {
+    switch (control) {
+    case PreferenceControl::WorkspaceView:
+        return value == 0 ? "STAGE" : value == 1 ? "WALL"
+                                  : value == 2   ? "CAROUSEL"
+                                                 : "RIBBON";
+    case PreferenceControl::WindowView:
+        return value == 0 ? "SPATIAL" : value == 1 ? "GROUPED"
+                                                   : "DECK";
+    case PreferenceControl::Shelf:
+        return std::string{label(static_cast<ShelfPreference>(std::clamp(value, 0, 3)))};
+    case PreferenceControl::WindowNavigation:
+        return std::string{label(static_cast<WindowNavigationPreference>(std::clamp(value, 0, 2)))};
+    case PreferenceControl::Motion: {
+        static constexpr std::array labels{
+            "DEFAULT", "SNAP", "GLITCH", "LIGHT", "SILK", "REDUCED", "OFF"};
+        return labels[static_cast<std::size_t>(std::clamp(value, 0, 6))];
+    }
+    case PreferenceControl::Chrome:
+        return std::string{label(static_cast<ChromePreference>(std::clamp(value, 0, 4)))};
+    case PreferenceControl::NativeTheme:
+        if (value == 0)
+            return "<";
+        if (value == 2)
+            return ">";
+        if (const auto selected = selectedNativeThemeIndex(); selected > 0)
+            return m_installedThemes[static_cast<std::size_t>(selected - 1)].name;
+        return "CURRENT";
+    case PreferenceControl::None:
+    case PreferenceControl::AppExpose:
+    case PreferenceControl::Close:
+        return {};
+    }
+    return {};
+}
+
 void OverlayRenderer::renderPreferencesPanel(const WorkspaceWallFrame& frame, double alpha, const CRegion& damage) {
     if (!m_preferencesVisible || frame.monitorId != m_preferencesMonitorId)
         return;
@@ -2036,29 +2064,7 @@ void OverlayRenderer::renderPreferencesPanel(const WorkspaceWallFrame& frame, do
         m_labels.renderColored(chromeStyleDescription(m_chrome), panelBox.x + 22.0, panelBox.y + 26.0,
             std::max(1.0, panelBox.w - 44.0), 9, accent, panelAlpha * 0.90, damage);
 
-    const auto rowLabel = [](PreferenceControl control) -> std::string {
-        switch (control) {
-        case PreferenceControl::WorkspaceView:
-            return "WORKSPACE";
-        case PreferenceControl::WindowView:
-            return "WINDOWS";
-        case PreferenceControl::Shelf:
-            return "Workspace bar";
-        case PreferenceControl::WindowNavigation:
-            return "Arrow-key behavior";
-        case PreferenceControl::Motion:
-            return "MOTION";
-        case PreferenceControl::Chrome:
-            return "Appearance";
-        case PreferenceControl::NativeTheme:
-            return "THEME";
-        case PreferenceControl::None:
-        case PreferenceControl::AppExpose:
-        case PreferenceControl::Close:
-            return {};
-        }
-        return {};
-    };
+    const auto rowLabel = [this](PreferenceControl control) { return preferenceRowLabel(control); };
 
     // Longer, descriptive labels wrap at a word boundary instead of becoming cryptic abbreviations.
     const auto renderSettingLabel = [&](const std::string& text, const CBox& box, CHyprColor color, double opacity) {
@@ -2094,70 +2100,8 @@ void OverlayRenderer::renderPreferencesPanel(const WorkspaceWallFrame& frame, do
             selected ? accent : foreground, panelAlpha * (selected ? 1.0 : 0.58));
     }
 
-    const auto activeOption = [this](PreferenceControl control) {
-        switch (control) {
-        case PreferenceControl::WorkspaceView:
-            if (effectiveLayoutMode() == LayoutMode::WorkspaceWall)
-                return 1;
-            if (effectiveLayoutMode() == LayoutMode::Carousel)
-                return 2;
-            if (effectiveLayoutMode() == LayoutMode::Ribbon)
-                return 3;
-            return 0;
-        case PreferenceControl::WindowView:
-            return static_cast<int>(m_preferences.state().windowView);
-        case PreferenceControl::Shelf:
-            return static_cast<int>(m_preferences.state().shelf);
-        case PreferenceControl::WindowNavigation:
-            return static_cast<int>(m_preferences.state().windowNavigation);
-        case PreferenceControl::Motion:
-            return static_cast<int>(m_preferences.state().motion);
-        case PreferenceControl::Chrome:
-            return static_cast<int>(m_preferences.state().chrome);
-        case PreferenceControl::NativeTheme:
-            return 1;
-        case PreferenceControl::None:
-        case PreferenceControl::AppExpose:
-        case PreferenceControl::Close:
-            return -1;
-        }
-        return -1;
-    };
-    const auto optionLabel = [this](PreferenceControl control, int value) -> std::string {
-        switch (control) {
-        case PreferenceControl::WorkspaceView:
-            return value == 0 ? "STAGE" : value == 1 ? "WALL"
-                                      : value == 2   ? "CAROUSEL"
-                                                     : "RIBBON";
-        case PreferenceControl::WindowView:
-            return value == 0 ? "SPATIAL" : value == 1 ? "GROUPED"
-                                                       : "DECK";
-        case PreferenceControl::Shelf:
-            return std::string{label(static_cast<ShelfPreference>(std::clamp(value, 0, 3)))};
-        case PreferenceControl::WindowNavigation:
-            return std::string{label(static_cast<WindowNavigationPreference>(std::clamp(value, 0, 2)))};
-        case PreferenceControl::Motion: {
-            static constexpr std::array labels{
-                "DEFAULT", "SNAP", "GLITCH", "LIGHT", "SILK", "REDUCED", "OFF"};
-            return labels[static_cast<std::size_t>(std::clamp(value, 0, 6))];
-        }
-        case PreferenceControl::Chrome:
-            return std::string{label(static_cast<ChromePreference>(std::clamp(value, 0, 3)))};
-        case PreferenceControl::NativeTheme:
-            if (value == 0)
-                return "<";
-            if (value == 2)
-                return ">";
-            if (const auto selected = selectedNativeThemeIndex(); selected > 0)
-                return m_installedThemes[static_cast<std::size_t>(selected - 1)].name;
-            return "CURRENT";
-        case PreferenceControl::None:
-        case PreferenceControl::AppExpose:
-        case PreferenceControl::Close:
-            return {};
-        }
-        return {};
-    };
+    const auto activeOption = [this](PreferenceControl control) { return activePreferenceOption(control); };
+    const auto optionLabel = [this](PreferenceControl control, int value) { return preferenceOptionLabel(control, value); };
     for (const auto& option : geometry.options) {
         const auto optionBox = boxFor(option.rect);
         const auto active    = option.value == activeOption(option.control);
@@ -2355,6 +2299,10 @@ void OverlayRenderer::renderStageWindows(const WorkspaceWallFrame& frame, const 
 }
 
 void OverlayRenderer::renderStageFrame(const WorkspaceWallFrame& frame, double alpha, const CRegion& damage) {
+    if (shellAppearance()) {
+        renderShellStageFrame(frame, alpha, damage);
+        return;
+    }
 
     const auto searchMultiplier = m_searchActive ? 0.16 : 1.0;
     // Monitors are not dimmed by which one holds the selection: every monitor shows its own
@@ -2487,6 +2435,25 @@ void OverlayRenderer::renderStageFrame(const WorkspaceWallFrame& frame, double a
                 drawSelectedBorder(insetBox(cardBox, 6.0), withAlpha(accent, railAlpha * 0.32 * drop), std::max(1, radius - 4), 1, -4);
         }
 
+        // The shelf is how you move between workspaces, so each card says which one it is, in the
+        // same numbering as the desktop's bar. An empty card has nothing else to show and carries
+        // the number in its middle; an occupied one gets a corner tag that leaves the previews
+        // readable.
+        if (!workspace.createTarget && workspace.number > 0) {
+            const auto lit         = selected || workspace.active;
+            const auto numberText  = std::to_string(workspace.number);
+            const auto numberColor = lit ? accent : m_config.foregroundColor();
+            if (workspace.empty) {
+                m_labels.renderCentered(numberText, cardBox, Theme::titleSize(), numberColor, railAlpha * (lit ? 0.90 : 0.46), damage);
+            } else {
+                const auto tagHeight = 18.0;
+                const auto tagWidth  = numberText.size() > 1 ? 26.0 : 18.0;
+                const auto tagBox    = CBox{cardBox.x + 5.0, cardBox.y + 5.0, tagWidth, tagHeight};
+                drawChromeRect(tagBox, surfaceColor(0.04F, railAlpha * 0.92), damage, 5);
+                m_labels.renderCentered(numberText, tagBox, Theme::hintSize(), numberColor, railAlpha * (lit ? 1.0 : 0.82), damage);
+            }
+        }
+
         if (workspace.active && !selected && !workspace.createTarget) {
             const auto lineWidth = std::min(18.0, std::max(8.0, cardBox.w - 32.0));
             drawRect(CBox{cardBox.x + centered(cardBox.w, lineWidth), cardBox.y + cardBox.h - 4.0, lineWidth, 2.0},
@@ -2592,7 +2559,7 @@ void OverlayRenderer::renderWindowPreview(const WindowCard& windowCard, const CB
     data.clipBox  = clipBox;
     data.surface  = surface;
 
-    g_pHyprRenderer->m_renderPass.add(makeUnique<CTexPassElement>(std::move(data)));
+    RenderPass::add(makeUnique<CTexPassElement>(std::move(data)));
 }
 
 void OverlayRenderer::renderDragOverlay(const WorkspaceWallFrame& frame, std::optional<LayoutRect> draggedSlot, double alpha, const CRegion& damage) {
@@ -2625,6 +2592,10 @@ void OverlayRenderer::renderDragOverlay(const WorkspaceWallFrame& frame, std::op
 void OverlayRenderer::renderDragCard(const WindowCard& window, const LayoutRect& rect, double alpha, double lift, const CRegion& damage) {
     if (alpha <= 0.001 || rect.width <= 0.0 || rect.height <= 0.0)
         return;
+    if (shellAppearance()) {
+        renderShellDragCard(window, rect, alpha, lift, damage);
+        return;
+    }
 
     const auto box    = boxFor(rect);
     const auto radius = Theme::windowRadius();
@@ -2657,6 +2628,10 @@ void OverlayRenderer::renderDragCard(const WindowCard& window, const LayoutRect&
 void OverlayRenderer::renderSearchPanel(const WorkspaceWallFrame& frame, double alpha, const CRegion& damage) {
     if (!m_searchActive)
         return;
+    if (shellAppearance()) {
+        renderShellSearchPanel(frame, alpha, damage);
+        return;
+    }
 
     const auto suggestions    = matchingSearchSuggestions();
     std::vector<OverviewTarget> targets;
@@ -2731,7 +2706,7 @@ void OverlayRenderer::renderSearchPanel(const WorkspaceWallFrame& frame, double 
             actionLabel = "FOCUS";
         }
         const auto glyph = suggestion.kind == SearchSuggestionKind::Workspace ?
-            std::format("#{}", target.workspaceId) : appGlyph(suggestion.appClass);
+            std::format("#{}", suggestion.number > 0 ? suggestion.number : target.workspaceId) : appGlyph(suggestion.appClass);
         const auto textX = row.x + 76.0;
 
         m_labels.renderColored(typeLabel, row.x + 18.0, row.y + 8.0, 38.0, Theme::badgeSize(),
@@ -2810,6 +2785,20 @@ const WorkspaceCard* OverlayRenderer::findWorkspaceCard(std::int64_t workspaceId
     }
 
     return nullptr;
+}
+
+OverviewTarget OverlayRenderer::workspaceTargetForNumber(std::int64_t number) const {
+    const auto* monitor = findMonitorSnapshot(m_state, m_selectedFrameMonitorId);
+    if (!monitor || monitor->workspaceBlock < 0)
+        return {.type = OverviewTargetType::Workspace, .workspaceId = number};
+
+    // The monitor is named so an empty slot can be created on it, exactly as the desktop's own
+    // SUPER+number bind would.
+    return {
+        .type        = OverviewTargetType::Workspace,
+        .workspaceId = workspaceForNumber(number, monitor->workspaceBlock),
+        .monitorId   = monitor->id,
+    };
 }
 
 const WorkspaceWallFrame* OverlayRenderer::frameForMonitor(std::int64_t monitorId) const noexcept {
@@ -2928,6 +2917,7 @@ PointerAction OverlayRenderer::applyPreference(PreferenceControl control, int va
 
     auto& state = m_preferences.state();
     const auto before = state;
+    const auto shellBefore = effectiveChromePreset() == ChromePreset::Omarchy;
     const auto adjacent = [step](int current, int count) {
         return ((current + step) % count + count) % count;
     };
@@ -2979,10 +2969,10 @@ PointerAction OverlayRenderer::applyPreference(PreferenceControl control, int va
             state.motion = static_cast<MotionPreference>(adjacent(static_cast<int>(state.motion), 7));
         break;
     case PreferenceControl::Chrome:
-        if (value >= 0 && value <= 3)
+        if (value >= 0 && value <= 4)
             state.chrome = static_cast<ChromePreference>(value);
         else
-            state.chrome = static_cast<ChromePreference>(adjacent(static_cast<int>(state.chrome), 4));
+            state.chrome = static_cast<ChromePreference>(adjacent(static_cast<int>(state.chrome), 5));
         break;
     case PreferenceControl::NativeTheme: {
         const auto count = nativeThemeOptionCount();
@@ -3007,14 +2997,18 @@ PointerAction OverlayRenderer::applyPreference(PreferenceControl control, int va
         return {};
     if (!m_preferences.save())
         log::warn("could not save preferences to {}", m_preferences.path().string());
-    if (update == PreferenceUpdate::RebuildLayout) {
+    // Compared on the effective preset, not the saved choice: leaving "Config" can enter or leave
+    // the Omarchy appearance too, and that one reshapes the shelf.
+    if (update == PreferenceUpdate::RebuildLayout || shellBefore != (effectiveChromePreset() == ChromePreset::Omarchy)) {
         rebuildAfterPreferenceChange();
         return {};
     }
     // Appearance and input changes do not change card geometry. Preserve the selection,
     // preview frames, transitions, and cached labels instead of restarting the overview.
-    if (before.chrome != state.chrome)
+    if (before.chrome != state.chrome) {
         refreshChromeStyle();
+        applyMotionProfile();
+    }
     if (before.shelf != state.shelf)
         normalizeShelfVisibility();
     if (before.nativeTheme != state.nativeTheme) {
@@ -3038,8 +3032,8 @@ int OverlayRenderer::nativeThemeOptionCount() const noexcept {
 }
 
 void OverlayRenderer::rebuildAfterPreferenceChange() {
-    applyMotionProfile();
     refreshChromeStyle();
+    applyMotionProfile();
     m_mode = defaultOverviewMode();
     m_applicationFilter.clear();
     m_previousFrames = m_frames;
@@ -3089,6 +3083,8 @@ ChromePreset OverlayRenderer::effectiveChromePreset() const {
         return ChromePreset::Native;
     case ChromePreference::Flat:
         return ChromePreset::Flat;
+    case ChromePreference::Omarchy:
+        return ChromePreset::Omarchy;
     case ChromePreference::FollowConfig: return m_config.chromePreset();
     }
     return m_config.chromePreset();
@@ -3144,6 +3140,9 @@ int OverlayRenderer::effectiveAnimationDurationMs() const {
         duration = 0;
         break;
     case MotionPreference::FollowConfig:
+        // The shell's own rule: no motion at all once the desktop's animations are switched off.
+        if (effectiveChromePreset() == ChromePreset::Omarchy && !m_decoration.animationsEnabled())
+            duration = 0;
         break;
     }
     return effectiveLayoutMode() == LayoutMode::Ribbon ? std::min(duration, RIBBON_DURATION_CAP_MS) : duration;
@@ -3162,7 +3161,7 @@ AnimationCurve OverlayRenderer::effectiveAnimationCurve() const {
     case MotionPreference::FollowConfig:
     case MotionPreference::Reduced:
     case MotionPreference::Off:
-        return AnimationCurve::Smooth;
+        return effectiveChromePreset() == ChromePreset::Omarchy ? AnimationCurve::EaseOut : AnimationCurve::Smooth;
     }
     return AnimationCurve::Smooth;
 }
@@ -3197,6 +3196,10 @@ OverviewMode OverlayRenderer::defaultOverviewMode() const {
         return OverviewMode::Spatial;
     }
     return OverviewMode::Spatial;
+}
+
+bool OverlayRenderer::shellAppearance() const noexcept {
+    return m_chrome.preset == ChromePreset::Omarchy;
 }
 
 CHyprColor OverlayRenderer::surfaceColor(float lift, double alpha) const {

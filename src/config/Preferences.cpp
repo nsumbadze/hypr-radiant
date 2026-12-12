@@ -78,6 +78,8 @@ void parseLine(PreferencesState& preferences, std::string_view line) {
             preferences.chrome = ChromePreference::Native;
         else if (value == "flat")
             preferences.chrome = ChromePreference::Flat;
+        else if (value == "omarchy")
+            preferences.chrome = ChromePreference::Omarchy;
         else
             preferences.chrome = ChromePreference::FollowConfig;
     } else if (key == "shelf") {
@@ -154,6 +156,8 @@ std::string_view value(ChromePreference preference) {
         return "native";
     case ChromePreference::Flat:
         return "flat";
+    case ChromePreference::Omarchy:
+        return "omarchy";
     case ChromePreference::FollowConfig:
         return "config";
     }
@@ -204,6 +208,10 @@ PreferenceUpdate preferenceUpdate(const PreferencesState& before, const Preferen
     if (before == after)
         return PreferenceUpdate::None;
     if (before.workspaceView != after.workspaceView || before.windowView != after.windowView || before.motion != after.motion)
+        return PreferenceUpdate::RebuildLayout;
+    // The Omarchy appearance gives the workspace shelf a header and a slot track, so entering or
+    // leaving it moves cards. Every other appearance shares one layout and only needs a repaint.
+    if (before.chrome != after.chrome && (before.chrome == ChromePreference::Omarchy || after.chrome == ChromePreference::Omarchy))
         return PreferenceUpdate::RebuildLayout;
     return PreferenceUpdate::Repaint;
 }
@@ -334,6 +342,8 @@ std::string_view label(ChromePreference preference) {
         return "Match desktop";
     case ChromePreference::Flat:
         return "Square";
+    case ChromePreference::Omarchy:
+        return "Omarchy";
     case ChromePreference::FollowConfig:
         return "CONFIG";
     }

@@ -87,8 +87,9 @@ PreferencesPanelFrame computePreferencesPanel(
         case PreferenceControl::WindowNavigation:
             return 3;
         case PreferenceControl::Shelf:
-        case PreferenceControl::Chrome:
             return 4;
+        case PreferenceControl::Chrome:
+            return 5;
         case PreferenceControl::Motion:
             return 7;
         case PreferenceControl::NativeTheme:

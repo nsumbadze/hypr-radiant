@@ -2,6 +2,7 @@
 
 #include <hypr-radiant/config/Color.hpp>
 #include <hypr-radiant/config/OmarchyPalette.hpp>
+#include <hypr-radiant/config/ShellTokens.hpp>
 #include <hypr-radiant/render/ChromeStyle.hpp>
 
 #include <hyprland/src/config/values/types/FloatValue.hpp>
@@ -46,6 +47,8 @@ class RadiantConfig {
     /// only. Called when the overview opens so installed and active theme changes need no reload.
     void refreshPalette(std::string_view themeSlug = {});
     [[nodiscard]] const OmarchyPalette& palette() const;
+    /// The Omarchy shell's design tokens for the same theme the palette came from.
+    [[nodiscard]] const ShellTokens& shellTokens() const;
 
     [[nodiscard]] float           opacity() const;
     [[nodiscard]] int             animationDurationMs() const;
@@ -92,6 +95,7 @@ class RadiantConfig {
     SP<Config::Values::CIntValue>    m_vimKeys;
     SP<Config::Values::CIntValue>    m_tabCyclesWindows;
     OmarchyPalette                   m_palette;
+    ShellTokens                      m_shellTokens;
     std::string                      m_registrationError;
 };
 

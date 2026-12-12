@@ -21,7 +21,7 @@ void wallAndCarouselOmitWindowArrangement() {
     const auto frame = computePreferencesPanel({.width = 1920.0, .height = 1080.0}, false);
     assert(frame.panel.height == 362.0);
     assert(frame.rows.size() == 4);
-    assert(frame.options.size() == 18);
+    assert(frame.options.size() == 19);
     assert(std::ranges::none_of(frame.rows, [](const PreferenceRow& row) {
         return row.control == PreferenceControl::WindowView;
     }));

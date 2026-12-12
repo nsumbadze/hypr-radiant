@@ -22,7 +22,9 @@ void digitsJumpOrBecomeSearchText() {
     const auto nine = resolveKeyboardAction(KEY_9, false, false, '9');
     assert(nine.type == KeyboardActionType::JumpWorkspace);
     assert(nine.workspaceId == 9);
-    assert(resolveKeyboardAction(KEY_0, false, false, '0').type == KeyboardActionType::None);
+    const auto ten = resolveKeyboardAction(KEY_0, false, false, '0');
+    assert(ten.type == KeyboardActionType::JumpWorkspace);
+    assert(ten.workspaceId == 10);
 
     const auto one = resolveKeyboardAction(KEY_1, true, false, '1');
     assert(one.type == KeyboardActionType::TextInput);

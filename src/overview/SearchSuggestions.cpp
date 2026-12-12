@@ -1,4 +1,5 @@
 #include <hypr-radiant/overview/SearchSuggestions.hpp>
+#include <hypr-radiant/overview/MonitorWorkspaces.hpp>
 
 #include <hypr-radiant/overview/SearchMatcher.hpp>
 
@@ -95,8 +96,13 @@ std::vector<SearchSuggestion> buildSearchSuggestions(const RadiantState& state, 
     for (const auto& workspace : state.workspaces) {
         if (workspace.special)
             continue;
-        const auto number = std::to_string(workspace.id);
-        if (!searchable(matcher, query, workspace.name, number))
+        // On a monitor with an Omarchy block the user knows the workspace by its slot, and two
+        // monitors each have a workspace 1, so the monitor name tells the results apart.
+        const auto monitor = std::ranges::find(state.monitors, workspace.monitorId, &MonitorSnapshot::id);
+        const auto block   = monitor == state.monitors.end() ? -1 : monitor->workspaceBlock;
+        const auto number  = std::to_string(workspaceNumber(workspace.id, block));
+        const auto named   = !workspace.name.empty() && workspace.name != std::to_string(workspace.id);
+        if (!searchable(matcher, query, named ? workspace.name : number, number))
             continue;
         workspaces.push_back({
             .kind   = SearchSuggestionKind::Workspace,
@@ -105,10 +111,11 @@ std::vector<SearchSuggestion> buildSearchSuggestions(const RadiantState& state, 
                 .workspaceId = workspace.id,
                 .monitorId = workspace.monitorId,
             },
-            .label = workspace.name.empty() ? std::format("Workspace {}", workspace.id) : std::format("Workspace {}", workspace.name),
-            .context  = "switch workspace",
+            .label = std::format("Workspace {}", named ? workspace.name : number),
+            .context  = block >= 0 ? std::format("switch workspace  ·  {}", monitor->name) : std::string{"switch workspace"},
             .appClass = {},
             .windowCount = 0,
+            .number      = workspaceNumber(workspace.id, block),
         });
     }
 

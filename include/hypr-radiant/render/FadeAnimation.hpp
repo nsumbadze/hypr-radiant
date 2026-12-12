@@ -10,6 +10,8 @@ enum class AnimationCurve {
     Cyberpunk,
     Tron,
     Elegant,
+    /// The Omarchy shell's `Style.easeOut`: cubic-bezier(0.23, 1, 0.32, 1), in both directions.
+    EaseOut,
 };
 
 /// Deterministic easing shared by the animation clock and its unit tests.
