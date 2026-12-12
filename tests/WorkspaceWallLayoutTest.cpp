@@ -58,6 +58,7 @@ RadiantState blockState() {
 
 std::vector<std::int64_t> workspaceIds(const WorkspaceWallFrame& frame) {
     std::vector<std::int64_t> ids;
+    ids.reserve(frame.workspaces.size());
     for (const auto& workspace : frame.workspaces)
         ids.push_back(workspace.workspaceId);
     return ids;
