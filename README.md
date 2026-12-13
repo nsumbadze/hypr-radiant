@@ -1,5 +1,7 @@
 # hypr-radiant
 
+![Radiant](preview.png)
+
 A window overview for Hyprland. One keybind shows every window on every
 workspace, so you jump straight to the one you want instead of cycling through
 workspaces looking for it.
@@ -12,7 +14,7 @@ workspace shelf slides in at the top edge when the pointer reaches it, so you ca
 move between workspaces without leaving the overview.
 
 <!-- SCREENSHOT SLOT: assets/gifs/stage.gif -->
-![Stage workspace view](assets/gifs/stage.gif)
+[![Stage workspace view (QML demo)](assets/omarchy-radiant/stage.gif)](assets/gifs/stage.gif)
 
 ## Requirements
 
@@ -257,7 +259,7 @@ visibly different results on every theme. Radiant keeps the original rounded,
 effect-rich look unless you override its settings.
 
 <!-- SCREENSHOT SLOT: assets/gifs/settings.gif -->
-![Quattro settings panel](assets/gifs/settings.gif)
+[![Quattro settings panel (QML demo)](assets/omarchy-radiant/preferences.gif)](assets/gifs/settings.gif)
 
 ## Views
 
@@ -265,28 +267,32 @@ Stage is the default. It spreads the current workspace across the screen and
 keeps a workspace shelf at the top edge. Its screenshot is the main preview at
 the top of this README.
 
+![Workspace shelf (QML demo)](assets/omarchy-radiant/shelf.gif)
+
 Workspace Wall shows all workspaces at once as a grid of cards:
 
 <!-- SCREENSHOT SLOT: assets/gifs/workspace-wall.gif -->
-![Workspace Wall view](assets/gifs/workspace-wall.gif)
+[![Workspace Wall view (QML demo)](assets/omarchy-radiant/workspace-wall.gif)](assets/gifs/workspace-wall.gif)
 
 Workspace Carousel borrows Quattro's visual theme/background picker: the selected
 workspace stays centered between readable 16:9 side previews for each real
 workspace, followed by one explicit new-workspace target.
 
 <!-- SCREENSHOT SLOT: assets/gifs/carousel.gif -->
-![Workspace Carousel view](assets/gifs/carousel.gif)
+[![Workspace Carousel view (QML demo)](assets/omarchy-radiant/carousel.gif)](assets/gifs/carousel.gif)
 
 Workspace Ribbon turns the same workspace sequence into a compact, fast-moving
 strip inspired by Quattro's native pickers.
 
 <!-- SCREENSHOT SLOT: assets/gifs/ribbon.gif -->
-![Workspace Ribbon view](assets/gifs/ribbon.gif)
+[![Workspace Ribbon view (QML demo)](assets/omarchy-radiant/ribbon.gif)](assets/gifs/ribbon.gif)
 
 Deck arrangement gives the first window a large hero position and packs the rest
 into a supporting column. It is available in Stage alongside Spatial and Grouped.
 
 App Exposé collects every window belonging to the focused application.
+
+![App Exposé (QML demo)](assets/omarchy-radiant/app-expose.gif)
 
 ## Controls
 
@@ -331,6 +337,8 @@ With the keyboard:
 - `Esc` closes search first, the overview second
 
 ### Letter shortcuts and searching
+
+![Search (QML demo)](assets/omarchy-radiant/find.gif)
 
 `vim_keys` is an optional keyboard setting, **off by default**. It is independent
 of Appearance, Arrow-key behavior, and the selected workspace view; selecting
