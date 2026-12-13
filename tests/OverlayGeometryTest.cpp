@@ -205,6 +205,12 @@ void signalSweepTravelsInsideTheCard() {
 } // namespace
 
 int main() {
+    const double widths[]{140, 80, 120};
+    const auto wrapped = layoutHints(widths, 240, 10, 40);
+    assert(wrapped.width == 230 && wrapped.height == 80);
+    assert(wrapped.positions[1].x == 150 && wrapped.positions[1].y == 0);
+    assert(wrapped.positions[2].x == 55 && wrapped.positions[2].y == 40);
+    assert(layoutHints(widths, 360, 10, 40).height == 40);
     centeredNeverGoesNegative();
     containsIsHalfOpenAndRejectsZeroArea();
     intersectsMatchesOverlap();

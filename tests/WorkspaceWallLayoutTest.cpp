@@ -431,6 +431,9 @@ void searchPanelGeometryMatchesSpec() {
     WorkspaceWallFrame frame;
     frame.bounds = {.x = 0.0, .y = 0.0, .width = 1920.0, .height = 1080.0};
 
+    const auto large = computeSearchPanelGeometry(frame, 6, 2.0);
+    assert(large.rowHeight == 112.0 && large.inputH == 96.0);
+    assert(large.resultsY + large.capacity * (large.rowHeight + large.rowGap) - large.rowGap <= large.panelY + large.panelH);
     const auto geom = computeSearchPanelGeometry(frame, 4);
 
     assert(geom.panelW == 680.0);

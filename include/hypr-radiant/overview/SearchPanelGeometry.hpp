@@ -23,7 +23,7 @@ struct SearchPanelGeometry {
     std::size_t capacity = 0;
 };
 
-[[nodiscard]] SearchPanelGeometry computeSearchPanelGeometry(const WorkspaceWallFrame& frame, std::size_t resultCount);
+[[nodiscard]] SearchPanelGeometry computeSearchPanelGeometry(const WorkspaceWallFrame& frame, std::size_t resultCount, double fontScale = 1.0);
 
 /// Index of the selected target in the result list, or 0 when it is absent.
 [[nodiscard]] std::size_t selectedSearchIndex(const std::vector<OverviewTarget>& targets, const OverviewTarget& selected);

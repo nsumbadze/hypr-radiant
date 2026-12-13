@@ -315,7 +315,7 @@ void OverlayRenderer::renderShellShelf(const WorkspaceWallFrame& frame, const Wo
                     SHELL_WEIGHT_DEMIBOLD);
             } else {
                 // Sits on its own patch of panel colour so it reads over any preview.
-                const auto tagBox = CBox{cardBox.x + 4.0, cardBox.y + 4.0, numberLabel.size() > 1 ? 26.0 : 18.0, 18.0};
+                const auto tagBox = CBox{cardBox.x + 4.0, cardBox.y + 4.0, (numberLabel.size() > 1 ? 26.0 : 18.0) * m_labels.expansion(), 18.0 * m_labels.expansion()};
                 drawRect(tagBox, withAlpha(colorOf(paint.tokens.popupBackground), railAlpha * 0.92), damage, std::min(paint.radius, 4));
                 m_labels.renderCentered(numberLabel, tagBox, paint.type.caption, lit ? paint.accent : paint.foreground, railAlpha, damage,
                     SHELL_WEIGHT_DEMIBOLD);
@@ -402,12 +402,12 @@ void OverlayRenderer::renderShellStageWindows(const WorkspaceWallFrame& frame, c
         const auto chosen      = selected ? ctx.selectionTransition : 0.0;
 
         if (window.appGroupStart && m_mode != OverviewMode::Grouped)
-            m_labels.renderColored(appName(window.appClass), displayRect.x, displayRect.y - 20.0, std::max(1.0, displayRect.width),
+            m_labels.renderColored(appName(window.appClass), displayRect.x, displayRect.y - 20.0 * m_labels.expansion(), std::max(1.0, displayRect.width),
                 paint.type.caption, paint.muted, cardAlpha, damage, SHELL_WEIGHT_BOLD);
 
         // One card per window, like a city row: the preview with its caption bar attached, and a
         // single border round both. The rest of the stage recedes behind the chosen one.
-        constexpr auto captionHeight = 32.0;
+        const auto captionHeight = 32.0 * m_labels.expansion();
         const auto     cardBox       = CBox{windowBox.x, windowBox.y, windowBox.w, windowBox.h + captionHeight};
         const auto     captionBox    = CBox{windowBox.x, windowBox.y + windowBox.h, windowBox.w, captionHeight};
         drawRect(cardBox, withAlpha(paint.tile(selected ? ShellTileState::Selected : ShellTileState::Idle), windowAlpha), damage, paint.radius);
@@ -478,7 +478,7 @@ void OverlayRenderer::renderShellDragCard(const WindowCard& window, const Layout
     const auto name = appName(window.appClass);
     const auto pad  = paint.space(10.0);
     const auto size = m_labels.measure(name, MEASURE_WIDTH, paint.type.small, paint.foreground, SHELL_WEIGHT_DEMIBOLD);
-    const auto chip = CBox{box.x + 8.0, box.y + box.h - 32.0, std::min(box.w - 16.0, size.width + pad * 2.0), 24.0};
+    const auto chip = CBox{box.x + 8.0, box.y + box.h - 8.0 - 24.0 * m_labels.expansion(), std::min(box.w - 16.0, size.width + pad * 2.0), 24.0 * m_labels.expansion()};
     drawRect(chip, withAlpha(colorOf(paint.tokens.popupBackground), alpha * lift), damage, paint.radius);
     m_labels.renderColored(name, chip.x + pad, chip.y + centered(chip.h, size.height), std::max(1.0, chip.w - pad * 2.0), paint.type.small,
         paint.foreground, alpha * lift, damage, SHELL_WEIGHT_DEMIBOLD);
@@ -492,7 +492,7 @@ void OverlayRenderer::renderShellSearchPanel(const WorkspaceWallFrame& frame, do
     for (const auto& suggestion : suggestions)
         targets.push_back(suggestion.target);
 
-    const auto geometry     = computeSearchPanelGeometry(frame, targets.size());
+    const auto geometry     = computeSearchPanelGeometry(frame, targets.size(), m_labels.scale());
     const auto visibleStart = visibleSearchStart(targets, m_selectedTarget, geometry.capacity);
     const auto visibleEnd   = std::min(targets.size(), visibleStart + geometry.capacity);
     const auto panelBox     = CBox{geometry.panelX, geometry.panelY, geometry.panelW, geometry.panelH};
@@ -563,7 +563,7 @@ void OverlayRenderer::renderShellSearchPanel(const WorkspaceWallFrame& frame, do
             paint.dim, alpha, damage);
     }
 
-    m_labels.renderColored("\xe2\x86\x91\xe2\x86\x93 choose    Enter open    Esc clear", inputBox.x + 8.0, panelBox.y + panelBox.h - 26.0,
+    m_labels.renderColored("\xe2\x86\x91\xe2\x86\x93 choose    Enter open    Esc clear", inputBox.x + 8.0, panelBox.y + panelBox.h - 26.0 * m_labels.expansion(),
         std::max(1.0, inputBox.w - 16.0), paint.type.caption, paint.fainter, alpha, damage);
 }
 
@@ -597,32 +597,34 @@ void OverlayRenderer::renderShellHintDock(const WorkspaceWallFrame& frame, doubl
     hints.push_back({"Ctrl ,", "settings"});
 
     // Drawn as one of the shell's tooltips: small text in a thin foreground border.
-    constexpr auto dockHeight = 28.0;
+    const auto lineHeight = 28.0 * m_labels.expansion();
     constexpr auto keysGap    = 6.0;
     constexpr auto pairGap    = 18.0;
     const auto     padX       = paint.space(12.0);
     std::vector<RadiantSize> keySizes;
     std::vector<RadiantSize> actionSizes;
-    auto                     contentWidth = padX * 2.0;
+    std::vector<double> widths;
     for (std::size_t index = 0; index < hints.size(); ++index) {
         keySizes.push_back(m_labels.measure(hints[index].keys, MEASURE_WIDTH, paint.type.small, paint.foreground, SHELL_WEIGHT_DEMIBOLD));
         actionSizes.push_back(m_labels.measure(hints[index].action, MEASURE_WIDTH, paint.type.small, paint.dim));
-        contentWidth += keySizes.back().width + keysGap + actionSizes.back().width + (index + 1 < hints.size() ? pairGap : 0.0);
+        widths.push_back(keySizes.back().width + keysGap + actionSizes.back().width);
     }
 
-    const auto dockWidth = std::min(std::max(1.0, frame.bounds.width - 64.0), contentWidth);
+    const auto layout = layoutHints(widths, frame.bounds.width - 64.0 - padX * 2, pairGap, lineHeight);
+    const auto dockHeight = layout.height;
+    const auto dockWidth = layout.width + padX * 2;
     const auto dock      = CBox{std::round(centered(frame.bounds.width, dockWidth)), std::round(frame.bounds.height - 34.0 - dockHeight),
         std::round(dockWidth), dockHeight};
     drawSurface(dock, colorOf(paint.tokens.tooltipBackground), colorOf(paint.tokens.tooltipBorder), 1, paint.radius, dockAlpha, damage);
 
-    auto cursorX = dock.x + padX;
     for (std::size_t index = 0; index < hints.size(); ++index) {
-        m_labels.renderColored(hints[index].keys, cursorX, dock.y + centered(dock.h, keySizes[index].height), MEASURE_WIDTH, paint.type.small,
+        auto cursorX = dock.x + padX + layout.positions[index].x;
+        const auto lineY = dock.y + layout.positions[index].y;
+        m_labels.renderColored(hints[index].keys, cursorX, lineY + centered(lineHeight, keySizes[index].height), MEASURE_WIDTH, paint.type.small,
             paint.foreground, dockAlpha, damage, SHELL_WEIGHT_DEMIBOLD);
         cursorX += keySizes[index].width + keysGap;
-        m_labels.renderColored(hints[index].action, cursorX, dock.y + centered(dock.h, actionSizes[index].height), MEASURE_WIDTH,
+        m_labels.renderColored(hints[index].action, cursorX, lineY + centered(lineHeight, actionSizes[index].height), MEASURE_WIDTH,
             paint.type.small, paint.dim, dockAlpha, damage);
-        cursorX += actionSizes[index].width + pairGap;
     }
 }
 
@@ -631,7 +633,7 @@ void OverlayRenderer::renderShellPreferencesPanel(const WorkspaceWallFrame& fram
         return;
 
     const auto paint      = shellPaint(m_config, m_chrome);
-    const auto geometry   = computePreferencesPanel(frame.bounds, effectiveLayoutMode() == LayoutMode::Stage, nativeThemeOptionCount());
+    const auto geometry   = computePreferencesPanel(frame.bounds, effectiveLayoutMode() == LayoutMode::Stage, nativeThemeOptionCount(), m_labels.scale());
     const auto panelBox   = boxFor(geometry.panel);
     const auto panelAlpha = std::clamp(alpha, 0.0, 1.0);
     const auto& tokens    = paint.tokens;
@@ -650,7 +652,9 @@ void OverlayRenderer::renderShellPreferencesPanel(const WorkspaceWallFrame& fram
 
     std::string       note;
     const auto&       preferences = m_preferences.state();
-    if (m_selectedPreference == PreferenceControl::Chrome)
+    if (m_selectedPreference == PreferenceControl::FontSize)
+        note = std::string{preferenceSourceLabel(preferences.fontPercent == 0)};
+    else if (m_selectedPreference == PreferenceControl::Chrome)
         note = std::format("{}. {}", preferenceSourceLabel(preferences.chrome == ChromePreference::FollowConfig, m_chrome.nativeUnavailable),
             chromeStyleDescription(m_chrome));
     else if (m_selectedPreference == PreferenceControl::Shelf)
@@ -674,12 +678,7 @@ void OverlayRenderer::renderShellPreferencesPanel(const WorkspaceWallFrame& fram
 
     // Fits a button label on one line, stepping the size down before it would spill.
     const auto buttonLabel = [&](const std::string& text, const CBox& box, CHyprColor color, int weight) {
-        auto pointSize = paint.type.small;
-        while (pointSize > 6 && m_labels.measure(text, MEASURE_WIDTH, pointSize, color, weight).width > box.w - 8.0)
-            --pointSize;
-        const auto size = m_labels.measure(text, MEASURE_WIDTH, pointSize, color, weight);
-        m_labels.renderColored(text, box.x + centered(box.w, size.width), box.y + centered(box.h, size.height), MEASURE_WIDTH, pointSize,
-            color, panelAlpha, damage, weight);
+        m_labels.renderCentered(text, CBox{box.x + 4.0, box.y, std::max(1.0, box.w - 8.0), box.h}, paint.type.small, color, panelAlpha, damage, weight);
     };
 
     for (std::size_t index = 0; index < geometry.rows.size(); ++index) {
@@ -698,10 +697,14 @@ void OverlayRenderer::renderShellPreferencesPanel(const WorkspaceWallFrame& fram
         // Section header: small, bold and muted, like the shell's panel sections.
         auto label = preferenceRowLabel(row.control);
         std::ranges::transform(label, label.begin(), [](unsigned char c) { return static_cast<char>(std::toupper(c)); });
-        const auto labelRoom = std::max(1.0, std::min(154.0, row.rect.width * 0.24) - 16.0);
-        const auto labelSize = m_labels.measure(label, labelRoom, paint.type.caption, paint.muted, SHELL_WEIGHT_BOLD);
-        m_labels.renderColored(label, rowBox.x + 12.0, rowBox.y + centered(rowBox.h, labelSize.height), labelRoom, paint.type.caption,
-            selected ? paint.foreground : paint.muted, panelAlpha, damage, SHELL_WEIGHT_BOLD);
+        const auto labelRoom = std::max(1.0, std::min(154.0 * m_labels.expansion(), row.rect.width * 0.24) - 16.0);
+        const auto color = selected ? paint.foreground : paint.muted;
+        const auto labelSize = m_labels.measure(label, MEASURE_WIDTH, paint.type.caption, color, SHELL_WEIGHT_BOLD);
+        if (labelSize.width > labelRoom || labelSize.height > rowBox.h)
+            m_labels.renderCentered(label, CBox{rowBox.x + 12.0, rowBox.y, labelRoom, rowBox.h}, paint.type.caption, color, panelAlpha, damage, SHELL_WEIGHT_BOLD);
+        else
+            m_labels.renderColored(label, rowBox.x + 12.0, rowBox.y + centered(rowBox.h, labelSize.height), labelRoom, paint.type.caption,
+                color, panelAlpha, damage, SHELL_WEIGHT_BOLD);
     }
 
     for (const auto& option : geometry.options) {

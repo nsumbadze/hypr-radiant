@@ -13,6 +13,7 @@ enum class PreferenceControl {
     Shelf,
     WindowNavigation,
     Motion,
+    FontSize,
     Chrome,
     NativeTheme,
     AppExpose,
@@ -48,7 +49,7 @@ struct PreferencesPanelFrame {
 };
 
 [[nodiscard]] PreferencesPanelFrame computePreferencesPanel(
-    const LayoutRect& monitorBounds, bool includeWindowArrangement = true, int nativeThemeOptionCount = 0);
+    const LayoutRect& monitorBounds, bool includeWindowArrangement = true, int nativeThemeOptionCount = 0, double fontScale = 1.0);
 [[nodiscard]] bool                  containsPreferencesPanel(const PreferencesPanelFrame& frame, double x, double y);
 [[nodiscard]] PreferenceHit         hitTestPreferencesPanel(const PreferencesPanelFrame& frame, double x, double y);
 

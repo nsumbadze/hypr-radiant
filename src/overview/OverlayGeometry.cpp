@@ -7,6 +7,26 @@
 
 namespace hypr_radiant {
 
+HintLayout layoutHints(std::span<const double> widths, double available, double gap, double lineHeight) {
+    HintLayout layout;
+    for (std::size_t first = 0; first < widths.size();) {
+        auto end = first + 1;
+        double width = widths[first];
+        while (end < widths.size() && width + gap + widths[end] <= available)
+            width += gap + widths[end++];
+        layout.width = std::max(layout.width, width);
+        double x = -width / 2.0;
+        for (; first < end; ++first) {
+            layout.positions.push_back({x, layout.height});
+            x += widths[first] + gap;
+        }
+        layout.height += lineHeight;
+    }
+    for (auto& point : layout.positions)
+        point.x += layout.width / 2.0;
+    return layout;
+}
+
 double centered(double available, double size) {
     return std::max(0.0, (available - size) / 2.0);
 }

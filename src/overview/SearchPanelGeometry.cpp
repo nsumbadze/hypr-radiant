@@ -12,16 +12,17 @@ double centered(double available, double size) {
 
 } // namespace
 
-SearchPanelGeometry computeSearchPanelGeometry(const WorkspaceWallFrame& frame, std::size_t resultCount) {
-    const auto panelWidth     = std::min(680.0, std::max(1.0, frame.bounds.width - 48.0));
-    const auto maxPanelHeight = std::min(420.0, std::max(1.0, frame.bounds.height - 96.0));
-    const auto rowHeight      = std::min(56.0, std::max(1.0, maxPanelHeight * 0.25));
+SearchPanelGeometry computeSearchPanelGeometry(const WorkspaceWallFrame& frame, std::size_t resultCount, double fontScale) {
+    const auto expansion = std::max(1.0, fontScale);
+    const auto panelWidth     = std::min(680.0 * expansion, std::max(1.0, frame.bounds.width - 48.0));
+    const auto maxPanelHeight = std::min(420.0 * expansion, std::max(1.0, frame.bounds.height - 96.0));
+    const auto rowHeight      = std::min(56.0 * expansion, std::max(1.0, maxPanelHeight * 0.4));
     const auto rowGap         = std::min(6.0, std::max(0.0, maxPanelHeight * 0.02));
     const auto inputInset     = std::min(20.0, std::max(0.0, (panelWidth - 1.0) / 2.0));
     const auto inputTopOffset = std::min(20.0, std::max(0.0, maxPanelHeight * 0.08));
-    const auto inputHeight    = std::min(48.0, std::max(1.0, maxPanelHeight - inputTopOffset * 2.0));
+    const auto inputHeight    = std::min(48.0 * expansion, std::max(1.0, maxPanelHeight - inputTopOffset * 2.0));
     const auto resultsGap     = std::min(20.0, std::max(0.0, maxPanelHeight * 0.06));
-    const auto footerHeight   = std::min(40.0, std::max(0.0, maxPanelHeight * 0.12));
+    const auto footerHeight   = std::min(40.0 * expansion, std::max(0.0, maxPanelHeight * 0.18));
     const auto fixedHeight    = inputTopOffset + inputHeight + resultsGap + footerHeight;
     const auto maxCapacity    = std::max<std::size_t>(
         1,
@@ -29,7 +30,7 @@ SearchPanelGeometry computeSearchPanelGeometry(const WorkspaceWallFrame& frame, 
     const auto capacity = std::max<std::size_t>(1, std::min({resultCount, maxCapacity, std::size_t{6}}));
     // Empty search still needs a real result row. Collapsing to fixedHeight placed both empty-state
     // lines on top of the footer and let the second line wrap beyond the panel.
-    const auto rowsHeight = resultCount == 0 ? 72.0 :
+    const auto rowsHeight = resultCount == 0 ? 72.0 * expansion :
         static_cast<double>(capacity) * rowHeight + static_cast<double>(capacity - 1) * rowGap;
     const auto panelHeight = std::min(maxPanelHeight, std::max(std::min(136.0, maxPanelHeight), fixedHeight + rowsHeight));
     const auto panelX   = centered(frame.bounds.width, panelWidth);
