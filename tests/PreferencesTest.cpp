@@ -2,6 +2,7 @@
 
 #include <cassert>
 #include <iostream>
+#include <limits>
 
 using namespace hypr_radiant;
 
@@ -140,6 +141,20 @@ void serializationRoundTrips() {
 } // namespace
 
 int main() {
+    assert(fontScaleFor(0, 1.33) == 1.33);
+    assert(fontScaleFor(0, 0.1) == 0.75);
+    assert(fontScaleFor(0, 3.0) == 2.0);
+    assert(fontScaleFor(0, std::numeric_limits<double>::quiet_NaN()) == 1.0);
+    assert(scaledPointSize(11, 1.5) == 17);
+    assert(parsePreferences("font_percent = 125junk").fontPercent == 0);
+    for (int percent : FONT_PERCENTAGES) {
+        PreferencesState saved;
+        saved.fontPercent = percent;
+        assert(parsePreferences(serializePreferences(saved)) == saved);
+        assert(fontScaleFor(percent, 1.1) == (percent ? percent / 100.0 : 1.1));
+        if (percent)
+            assert(preferenceUpdate({}, saved) == PreferenceUpdate::Repaint);
+    }
     const PreferencesState original;
     assert(preferenceUpdate(original, original) == PreferenceUpdate::None);
     for (const auto preset : {ChromePreference::Radiant, ChromePreference::Native, ChromePreference::Flat}) {

@@ -1,9 +1,19 @@
 #pragma once
 
 #include <hypr-radiant/RadiantState.hpp>
+#include <span>
 #include <hypr-radiant/overview/WorkspaceWallLayout.hpp>
 
 namespace hypr_radiant {
+
+struct HintLayout {
+    double width = 0;
+    double height = 0;
+    std::vector<RadiantPoint> positions;
+};
+
+// Wrap whole key/action pairs and center each line in the dock.
+[[nodiscard]] HintLayout layoutHints(std::span<const double> widths, double available, double gap, double lineHeight);
 
 /// Largest offset that still keeps `size` centred in `available`, never negative.
 [[nodiscard]] double centered(double available, double size);

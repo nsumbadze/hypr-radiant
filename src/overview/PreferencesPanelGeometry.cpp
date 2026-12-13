@@ -1,5 +1,7 @@
 #include <hypr-radiant/overview/PreferencesPanelGeometry.hpp>
 
+#include <hypr-radiant/config/FontScale.hpp>
+
 #include <algorithm>
 
 namespace hypr_radiant {
@@ -12,7 +14,7 @@ bool contains(const LayoutRect& rect, double x, double y) {
 } // namespace
 
 PreferencesPanelFrame computePreferencesPanel(
-    const LayoutRect& monitorBounds, bool includeWindowArrangement, int nativeThemeOptionCount) {
+    const LayoutRect& monitorBounds, bool includeWindowArrangement, int nativeThemeOptionCount, double fontScale) {
     const auto showNativeThemes = nativeThemeOptionCount > 0;
     std::vector<PreferenceControl> controls{PreferenceControl::WorkspaceView};
     if (includeWindowArrangement) {
@@ -21,11 +23,14 @@ PreferencesPanelFrame computePreferencesPanel(
     }
     controls.push_back(PreferenceControl::WindowNavigation);
     controls.push_back(PreferenceControl::Motion);
+    controls.push_back(PreferenceControl::FontSize);
     controls.push_back(PreferenceControl::Chrome);
     if (showNativeThemes)
         controls.push_back(PreferenceControl::NativeTheme);
-    const auto preferredWidth = showNativeThemes ? 820.0 : 720.0;
-    const auto preferredHeight = 122.0 + static_cast<double>(controls.size()) * 60.0;
+    const auto expansion = std::max(1.0, fontScale);
+    const auto preferredWidth = (showNativeThemes ? 820.0 : 720.0) * expansion;
+    const auto buttonHeight = 34.0 * expansion;
+    const auto preferredHeight = 88.0 + buttonHeight + static_cast<double>(controls.size()) * 60.0 * expansion;
     constexpr auto outerMargin     = 28.0;
 
     const auto width  = std::max(1.0, std::min(preferredWidth, monitorBounds.width - outerMargin * 2.0));
@@ -40,7 +45,7 @@ PreferencesPanelFrame computePreferencesPanel(
     // Keep the header clear of the fixed-size close button, even when rows shrink.
     constexpr auto headerHeight = 46.0;
     const auto verticalScale = std::clamp((height - headerHeight) / (preferredHeight - headerHeight), 0.0, 1.0);
-    const auto rowHeight     = 52.0 * verticalScale;
+    const auto rowHeight     = (60.0 * expansion - 8.0) * verticalScale;
     const auto rowGap        = 8.0 * verticalScale;
     const auto rowX          = panel.x + 22.0;
     const auto innerWidth    = std::max(1.0, panel.width - 44.0);
@@ -90,6 +95,8 @@ PreferencesPanelFrame computePreferencesPanel(
             return 4;
         case PreferenceControl::Chrome:
             return 5;
+        case PreferenceControl::FontSize:
+            return static_cast<int>(FONT_PERCENTAGES.size());
         case PreferenceControl::Motion:
             return 7;
         case PreferenceControl::NativeTheme:
@@ -105,7 +112,7 @@ PreferencesPanelFrame computePreferencesPanel(
     for (const auto& row : frame.rows) {
         const auto optionCount = optionCountFor(row.control);
         constexpr auto optionGap = 6.0;
-        const auto optionsStart = row.rect.x + std::min(154.0, row.rect.width * 0.24);
+        const auto optionsStart = row.rect.x + std::min(154.0 * expansion, row.rect.width * 0.24);
         const auto availableWidth = std::max(1.0, row.rect.x + row.rect.width - optionsStart);
         const auto preferredOptionsWidth = row.control == PreferenceControl::NativeTheme ? 480.0 : availableWidth;
         const auto optionsWidth = std::min(availableWidth, preferredOptionsWidth);
@@ -162,9 +169,9 @@ PreferencesPanelFrame computePreferencesPanel(
 
     frame.appExposeButton = {
         .x      = rowX,
-        .y      = panel.y + panel.height - 56.0 * verticalScale,
+        .y      = panel.y + panel.height - (22.0 + buttonHeight) * verticalScale,
         .width  = rowWidth,
-        .height = 34.0 * verticalScale,
+        .height = buttonHeight * verticalScale,
     };
     return frame;
 }

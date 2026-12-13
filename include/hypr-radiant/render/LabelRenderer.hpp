@@ -1,6 +1,7 @@
 #pragma once
 
 #include <hypr-radiant/config/Config.hpp>
+#include <hypr-radiant/config/Preferences.hpp>
 #include <hypr-radiant/RadiantState.hpp>
 
 #include <hyprland/src/helpers/Color.hpp>
@@ -22,7 +23,10 @@ namespace hypr_radiant {
 // caching rationale lives next to the one thing that relies on it.
 class LabelRenderer {
   public:
-    explicit LabelRenderer(const RadiantConfig& config) : m_config(config) {}
+    LabelRenderer(const RadiantConfig& config, const PreferencesState& preferences) : m_config(config), m_preferences(preferences) {}
+
+    [[nodiscard]] double scale() const { return fontScaleFor(m_preferences.fontPercent, m_config.fontScale()); }
+    [[nodiscard]] double expansion() const { return std::max(1.0, scale()); }
 
     // Drop every cached texture. Called on each overview open/close so labels never accumulate
     // across sessions.
@@ -42,6 +46,7 @@ class LabelRenderer {
     [[nodiscard]] SP<Render::ITexture> texture(const std::string& text, double maxWidth, int pointSize, CHyprColor color, int weight);
 
     const RadiantConfig&                                    m_config;
+    const PreferencesState& m_preferences;
     std::unordered_map<std::string, SP<Render::ITexture>> m_textures;
 };
 

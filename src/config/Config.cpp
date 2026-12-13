@@ -1,4 +1,5 @@
 #include <hypr-radiant/config/Config.hpp>
+#include <hypr-radiant/config/FontScale.hpp>
 #include <hypr-radiant/Log.hpp>
 
 #include <algorithm>
@@ -59,6 +60,9 @@ bool RadiantConfig::registerValues(HANDLE handle) {
         "plugin:radiant:border_color", "Selected border color, or auto to follow the chrome preset.", "auto");
     m_effects = makeShared<Config::Values::CStringValue>(
         "plugin:radiant:effects", "Overlay shadows, glow, and blur: auto, on, or off.", "auto");
+    m_fontScale = makeShared<Config::Values::CFloatValue>(
+        "plugin:radiant:font_scale", "Overview text size multiplier.", 1.0F,
+        Config::Values::SFloatValueOptions{.min = 0.75F, .max = 2.0F});
     m_spacing = makeShared<Config::Values::CFloatValue>(
         "plugin:radiant:spacing", "Multiplier for overview card padding and gaps.", 1.0F,
         Config::Values::SFloatValueOptions{.min = 0.5F, .max = 2.0F});
@@ -77,13 +81,14 @@ bool RadiantConfig::registerValues(HANDLE handle) {
 
     refreshPalette();
 
-    const std::array<SP<Config::Values::IValue>, 21> values{
+    const std::array<SP<Config::Values::IValue>, 22> values{
         m_opacity,
         m_animationDurationMs,
         m_layout,
         m_backgroundColor,
         m_foregroundColor,
         m_fontFamily,
+        m_fontScale,
         m_gestureEnabled,
         m_gestureFingers,
         m_gestureDistance,
@@ -166,6 +171,10 @@ std::optional<RadiantRgba> RadiantConfig::borderColorOverride() const {
 
 EffectsMode RadiantConfig::effectsMode() const {
     return m_effects ? parseEffectsMode(m_effects->value()) : EffectsMode::Auto;
+}
+
+double RadiantConfig::fontScale() const {
+    return m_fontScale ? fontScaleFor(0, m_fontScale->value()) : 1.0;
 }
 
 double RadiantConfig::spacing() const {

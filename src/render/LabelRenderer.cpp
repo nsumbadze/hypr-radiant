@@ -19,9 +19,10 @@ double centered(double available, double size) {
 } // namespace
 
 SP<Render::ITexture> LabelRenderer::texture(const std::string& text, double maxWidth, int pointSize, CHyprColor color, int weight) {
-    if (!g_pHyprRenderer || text.empty() || maxWidth <= 0.0)
+    if (!g_pHyprRenderer || text.empty() || maxWidth < 1.0)
         return {};
 
+    pointSize = scaledPointSize(pointSize, scale());
     // Cache key: (pointSize, ceil(maxWidth), color, text). clear() runs on every open/close, so a
     // session only holds the labels actually drawn — workspace/window names plus a fixed set of
     // helpers. The one unbounded-per-open key is the live search string, which grows one entry per
@@ -90,14 +91,19 @@ void LabelRenderer::renderColored(
 // centered when the interface font or point size changes.
 void LabelRenderer::renderCentered(
     const std::string& text, const CBox& within, int pointSize, CHyprColor color, double alpha, const CRegion& damage, int weight) {
-    if (alpha <= 0.001 || within.w <= 0.0)
+    if (alpha <= 0.001 || within.h < 1.0 || within.w < 1.0)
         return;
-
-    const auto size = measure(text, within.w, pointSize, color, weight);
+    // Fit fixed controls at the largest size their actual glyph metrics allow.
+    constexpr auto measureWidth = 10000.0;
+    auto size = measure(text, measureWidth, pointSize, color, weight);
+    while (pointSize > 1 && (size.width > within.w || size.height > within.h)) {
+        --pointSize;
+        size = measure(text, measureWidth, pointSize, color, weight);
+    }
     if (size.width <= 0.0)
         return;
 
-    renderColored(text, within.x + centered(within.w, size.width), within.y + centered(within.h, size.height), within.w, pointSize, color, alpha,
+    renderColored(text, within.x + centered(within.w, size.width), within.y + centered(within.h, size.height), measureWidth, pointSize, color, alpha,
         damage, weight);
 }
 

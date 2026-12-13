@@ -1,5 +1,7 @@
 #pragma once
 
+#include <hypr-radiant/config/FontScale.hpp>
+
 #include <filesystem>
 #include <optional>
 #include <string>
@@ -61,6 +63,7 @@ struct PreferencesState {
     /// Empty follows the desktop's active Omarchy theme. Otherwise this is an installed theme
     /// slug whose palette is applied to Radiant only.
     std::string nativeTheme;
+    int fontPercent = 0;
 
     bool operator==(const PreferencesState&) const = default;
 };

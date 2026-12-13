@@ -12,16 +12,16 @@ namespace {
 void centersPreferredPanelOnLargeMonitor() {
     const auto frame = computePreferencesPanel({.width = 1920.0, .height = 1080.0});
     assert(frame.panel.width == 720.0);
-    assert(frame.panel.height == 482.0);
+    assert(frame.panel.height == 542.0);
     assert(frame.panel.x == 600.0);
-    assert(frame.panel.y == 299.0);
+    assert(frame.panel.y == 269.0);
 }
 
 void wallAndCarouselOmitWindowArrangement() {
     const auto frame = computePreferencesPanel({.width = 1920.0, .height = 1080.0}, false);
-    assert(frame.panel.height == 362.0);
-    assert(frame.rows.size() == 4);
-    assert(frame.options.size() == 19);
+    assert(frame.panel.height == 422.0);
+    assert(frame.rows.size() == 5);
+    assert(frame.options.size() == 26);
     assert(std::ranges::none_of(frame.rows, [](const PreferenceRow& row) {
         return row.control == PreferenceControl::WindowView;
     }));
@@ -61,11 +61,11 @@ void presentsInstalledThemesAsACompactSelector() {
     constexpr auto themeCount = 28;
     const auto frame = computePreferencesPanel({.width = 1920.0, .height = 1080.0}, true, themeCount);
     assert(frame.panel.width == 820.0);
-    assert(frame.panel.height == 542.0);
+    assert(frame.panel.height == 602.0);
     assert(frame.panel.x == 550.0);
-    assert(frame.panel.y == 269.0);
+    assert(frame.panel.y == 239.0);
     assert(frame.nativeThemesPane.width == 0.0);
-    assert(frame.rows.size() == 7);
+    assert(frame.rows.size() == 8);
     assert(frame.rows.back().control == PreferenceControl::NativeTheme);
     assert(frame.appExposeButton.y > frame.rows.back().rect.y + frame.rows.back().rect.height);
 
@@ -91,6 +91,27 @@ void presentsInstalledThemesAsACompactSelector() {
            (PreferenceHit{.control = PreferenceControl::NativeTheme, .value = 2}));
 }
 
+void fontControlsStayClickable() {
+    for (const auto size : {LayoutRect{0, 0, 500, 360}, LayoutRect{0, 0, 1600, 900}, LayoutRect{0, 0, 2560, 1440}}) {
+        for (double scale : {0.75, 1.0, 1.25, 2.0}) {
+            const auto frame = computePreferencesPanel(size, true, 10, scale);
+            assert(frame.panel.width <= size.width && frame.panel.height <= size.height);
+            assert(frame.appExposeButton.height >= 15.0);
+            assert(frame.appExposeButton.y >= frame.rows.back().rect.y + frame.rows.back().rect.height);
+            int buttons = 0;
+            for (const auto& option : frame.options) {
+                const auto& box = option.rect;
+                assert(box.width > 0 && box.height > 0 && box.y + box.height <= frame.appExposeButton.y);
+                const auto hit = hitTestPreferencesPanel(frame, box.x + box.width / 2, box.y + box.height / 2);
+                assert(hit.control == option.control && hit.value == option.value);
+                if (option.control == PreferenceControl::FontSize)
+                    ++buttons;
+            }
+            assert(buttons == 7);
+        }
+    }
+}
+
 void keepsStageRowsOrderedAndFitsSmallMonitors() {
     const auto frame = computePreferencesPanel({.width = 500.0, .height = 360.0}, true, 28);
     const std::array expected{
@@ -99,6 +120,7 @@ void keepsStageRowsOrderedAndFitsSmallMonitors() {
         PreferenceControl::Shelf,
         PreferenceControl::WindowNavigation,
         PreferenceControl::Motion,
+        PreferenceControl::FontSize,
         PreferenceControl::Chrome,
         PreferenceControl::NativeTheme,
     };
@@ -113,6 +135,7 @@ void keepsStageRowsOrderedAndFitsSmallMonitors() {
 } // namespace
 
 int main() {
+    fontControlsStayClickable();
     centersPreferredPanelOnLargeMonitor();
     staysInsideSmallMonitor();
     wallAndCarouselOmitWindowArrangement();
