@@ -428,7 +428,7 @@ void OverlayRenderer::showAppExpose(RadiantState state, std::string applicationC
             if (!frame.stage.windows.empty()) {
                 const auto& window = frame.stage.windows.front();
                 return {.type = OverviewTargetType::Window, .workspaceId = window.workspaceId, .windowId = window.stableId};
-        }
+            }
             return m_hitTester.initialSelection(frame);
         });
 }
