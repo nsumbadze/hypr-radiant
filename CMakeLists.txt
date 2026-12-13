@@ -2,7 +2,7 @@ cmake_minimum_required(VERSION 3.25)
 
 project(
     hypr-radiant
-    VERSION 0.3.0
+    VERSION 0.4.0
     DESCRIPTION "Native workspace overview for Hyprland"
     LANGUAGES CXX
 )
@@ -130,6 +130,7 @@ if(HYPR_RADIANT_BUILD_PLUGIN)
 
     target_compile_definitions(hypr-radiant
         PRIVATE
+            HYPR_RADIANT_VERSION="${PROJECT_VERSION}"
             HYPR_RADIANT_HYPRLAND_STATE_API=${HYPR_RADIANT_HYPRLAND_STATE_API}
             HYPR_RADIANT_HYPRLAND_CONFIG_VALUE_BASE=${HYPR_RADIANT_HYPRLAND_CONFIG_VALUE_BASE}
             HYPR_RADIANT_HYPRLAND_TEXT_WEIGHT=${HYPR_RADIANT_HYPRLAND_TEXT_WEIGHT}

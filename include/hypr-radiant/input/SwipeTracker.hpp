@@ -29,7 +29,10 @@ struct SwipeEnd {
 
 class SwipeTracker {
   public:
-    void begin(std::uint32_t fingers, bool overviewActive, bool shelfVisible, int requiredFingers, double distance);
+    void begin(std::uint32_t fingers, bool overviewActive, bool shelfVisible, int requiredFingers, double distance, bool enabled = true);
+    // A swipe that starts over the overview belongs to it through release,
+    // even when no Radiant action matches the finger count or direction.
+    [[nodiscard]] bool capturesSwipe() const { return m_overviewActive || m_recognized; }
     [[nodiscard]] SwipeUpdate update(double deltaX, double deltaY, std::uint32_t timeMs);
     [[nodiscard]] SwipeEnd end(bool cancelled);
     void reset();

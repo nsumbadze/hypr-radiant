@@ -15,10 +15,8 @@ namespace {
 constexpr std::string_view DEFAULT_MODIFIERS = "SUPER";
 constexpr std::string_view DEFAULT_HANDLER   = "radiant:toggle";
 
-// Tried in order; the first key the config has not already claimed wins. Omarchy 4.5 binds
-// SUPER+A to "Select all", so the overview falls back to SUPER+R there instead of going without
-// a keyboard shortcut.
-constexpr std::array<std::string_view, 2> DEFAULT_KEYS = {"A", "R"};
+// Omarchy uses Super+A for Select all. Only try it if Super+R is taken.
+constexpr std::array<std::string_view, 2> DEFAULT_KEYS = {"R", "A"};
 
 #if HYPR_RADIANT_HYPRLAND_0_57
 Keybinds::SExtraBindArgs metadataFor(std::string_view key) {

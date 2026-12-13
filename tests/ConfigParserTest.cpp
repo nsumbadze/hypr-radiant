@@ -165,7 +165,7 @@ void rejectsAutomaticAndInvalidAccents() {
 
 void overviewGestureDefaultsAreDiscoverable() {
     assert(DEFAULT_GESTURE_ENABLED);
-    assert(DEFAULT_GESTURE_FINGERS == 3);
+    assert(DEFAULT_GESTURE_FINGERS == 4);
     assert(DEFAULT_GESTURE_DISTANCE == 300.0);
 }
 
