@@ -9,7 +9,7 @@ namespace {
 
 void upwardSwipeOpensAndCommitsByDistance() {
     SwipeTracker tracker;
-    tracker.begin(3, false, false, 3, 300.0);
+    tracker.begin(4, false, false, 4, 300.0);
     const auto update = tracker.update(2.0, -150.0, 100);
     assert(update.recognized);
     assert(update.justRecognized);
@@ -33,13 +33,15 @@ void downwardSwipeClosesAnActiveOverview() {
 
 void horizontalAndWrongFingerGesturesPassThrough() {
     SwipeTracker tracker;
-    tracker.begin(4, false, false, 3, 300.0);
+    tracker.begin(3, false, false, 4, 300.0);
     assert(!tracker.update(0.0, -200.0, 100).recognized);
     assert(!tracker.end(false).recognized);
 
-    tracker.begin(3, false, false, 3, 300.0);
-    assert(!tracker.update(80.0, -20.0, 100).recognized);
-    assert(!tracker.end(false).recognized);
+    for (double x : {-80.0, 0.0, 80.0}) {
+        tracker.begin(4, false, false, 4, 300.0);
+        assert(!tracker.update(x, x == 0.0 ? 80.0 : -20.0, 100).recognized);
+        assert(!tracker.end(false).recognized);
+    }
 }
 
 void cancelledGestureNeverCommits() {

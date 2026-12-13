@@ -17,7 +17,7 @@
 namespace hypr_radiant {
 
 inline constexpr bool DEFAULT_GESTURE_ENABLED = true;
-inline constexpr int DEFAULT_GESTURE_FINGERS = 3;
+inline constexpr int DEFAULT_GESTURE_FINGERS = 4;
 inline constexpr double DEFAULT_GESTURE_DISTANCE = 300.0;
 inline constexpr bool DEFAULT_SHORTCUT_ENABLED = true;
 

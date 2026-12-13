@@ -112,12 +112,14 @@ hyprpm reload
 
 ## Usage
 
-Press `SUPER+A` to open or close the overview. A three-finger swipe up opens it
-and a swipe down closes it.
+Press `SUPER+R` to toggle the overview, or swipe up with four fingers to
+open it. Swipe down to hide the workspace shelf, then again to close the
+overview if the shelf was visible.
 
-Omarchy 4.5 binds `SUPER+A` to "Select all". The plugin never replaces an
-existing binding, so when `SUPER+A` is taken it registers `SUPER+R` instead. If
-both are bound, it registers neither. `hyprctl binds | grep -B6 "Radiant overview"`
+Omarchy 4.6.1 uses `SUPER+A` for Select all and three-finger swipes for
+the console, menu, and workspace switching. Radiant tries `SUPER+R` first,
+then `SUPER+A` only if free. If both are taken, it registers neither.
+`hyprctl binds | grep -B6 "Radiant overview"`
 shows which key is active.
 
 To use a different shortcut on Quattro, add this after Omarchy's defaults in
@@ -126,8 +128,7 @@ To use a different shortcut on Quattro, add this after Omarchy's defaults in
 ```lua
 if hl.plugin.radiant then
     hl.config({ plugin = { radiant = { shortcut_enabled = false } } })
-    hl.unbind("SUPER + A")
-    o.bind("SUPER + TAB", "Radiant overview", hl.plugin.radiant.toggle)
+    o.bind("SUPER + ALT + R", "Radiant overview", hl.plugin.radiant.toggle)
 end
 ```
 
@@ -142,7 +143,7 @@ plugin {
     }
 }
 
-bind = SUPER, TAB, exec, hyprctl dispatch radiant:toggle
+bind = SUPER ALT, R, exec, hyprctl dispatch radiant:toggle
 ```
 
 | Dispatcher | What it does |
@@ -171,8 +172,10 @@ end
 hyprctl eval 'hl.plugin.radiant.toggle()'
 ```
 
-While it is open, swipe left or right to preview the next workspace. Set
-`gesture_enabled = false` if something else already owns that gesture.
+While Radiant is closed, four-finger left, right, and down still reach
+Omarchy. Inside the overview, swipe left or right to preview workspaces.
+If your config already sets `gesture_fingers = 3`, remove that override to
+use the new default. Set `gesture_enabled = false` to disable swipe capture.
 
 ## Preferences
 
@@ -380,7 +383,7 @@ if hl.plugin.radiant then
                 font_family = "JetBrainsMono Nerd Font",
                 shortcut_enabled = true,
                 gesture_enabled = true,
-                gesture_fingers = 3,
+                gesture_fingers = 4,
                 gesture_distance = 300,
                 chrome = "radiant",
                 rounding = -1,
@@ -412,7 +415,7 @@ plugin {
         font_family = JetBrainsMono Nerd Font
         shortcut_enabled = true
         gesture_enabled = true
-        gesture_fingers = 3
+        gesture_fingers = 4
         gesture_distance = 300
         chrome = radiant
         rounding = -1
@@ -436,9 +439,9 @@ plugin {
 | `layout` | `stage`, `workspace_wall`, `carousel`, or `ribbon` |
 | `background_color`, `foreground_color` | `auto` follows the Omarchy theme, or set them yourself |
 | `font_family` | Interface font |
-| `shortcut_enabled` | Register `SUPER+A`, or `SUPER+R` when `SUPER+A` is already bound |
+| `shortcut_enabled` | Register `SUPER+R`, then try `SUPER+A` if needed |
 | `gesture_enabled` | Trackpad swipe capture |
-| `gesture_fingers` | `3` or `4` |
+| `gesture_fingers` | `4` (default) or `3` |
 | `gesture_distance` | Swipe travel in pixels, `120` to `800` |
 | `chrome` | `auto` (default), `radiant`, `native`, `flat`, or `omarchy`. Auto is Native when an Omarchy theme is present and Radiant otherwise; Native mirrors Hyprland decoration values when the overview opens |
 | `rounding` | `-1` follows the preset, otherwise `0` to `40` |
@@ -575,7 +578,7 @@ hyprctl eval 'hl.plugin.radiant.status()'
 On Hyprland's legacy parser, the final command is
 `hyprctl dispatch radiant:status` instead.
 
-The expected gesture values are `int: 1`, `int: 3`, and `float: 300`. A
+The expected gesture values are `int: 1`, `int: 4`, and `float: 300`. A
 `set: false` line means the plugin is using its default value; it does not mean
 the option is disabled. A configured `gesture_distance = 120` should report
 `float: 120.000000` and `set: true`.
@@ -590,21 +593,21 @@ against the current stack if a soname changed, load it, and then run
 diagnostic; it includes a missing-library or plugin-initialization failure.
 
 If `hl.plugin.radiant.toggle()` opens the overview but a swipe does not, follow
-Hyprland's input log and then make one deliberate three-finger swipe up:
+Hyprland's input log and then make one deliberate four-finger swipe up:
 
 ```sh
 hyprctl rollinglog --follow
 ```
 
-Look for a libinput `gesture: [3fg]` line. If the log only reports `[2fg]`, the
-touchpad or libinput did not recognize three fingers, so the gesture never
+Look for a libinput `gesture: [4fg]` line. If the log reports fewer contacts, the
+touchpad or libinput did not recognize four fingers, so the gesture never
 reached the plugin. To collect a smaller report after reproducing the problem:
 
 ```sh
 hyprctl rollinglog | rg -i 'hypr-radiant|gesture|swipe'
 ```
 
-If the log shows the third contact entering `BUTTON_STATE_BOTTOM`, libinput is
+If the log shows a contact entering `BUTTON_STATE_BOTTOM`, libinput is
 treating the bottom of the pad as a software button instead of part of the
 gesture. Enable clickfinger behavior in Hyprland:
 
@@ -622,7 +625,7 @@ input {
 }
 ```
 
-You can also test four fingers or a shorter swipe distance without editing any
+You can also test a shorter four-finger swipe distance without editing any
 files:
 
 ```sh

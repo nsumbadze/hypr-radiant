@@ -45,7 +45,7 @@ bool RadiantConfig::registerValues(HANDLE handle) {
         "plugin:radiant:gesture_distance", "Trackpad travel required to fully open the overview.", static_cast<float>(DEFAULT_GESTURE_DISTANCE),
         Config::Values::SFloatValueOptions{.min = 120.0F, .max = 800.0F});
     m_shortcutEnabled = makeShared<Config::Values::CIntValue>(
-        "plugin:radiant:shortcut_enabled", "Register the default overview shortcut: SUPER+A, or SUPER+R when SUPER+A is taken.", DEFAULT_SHORTCUT_ENABLED ? 1 : 0,
+        "plugin:radiant:shortcut_enabled", "Register the default overview shortcut: SUPER+R, or SUPER+A when SUPER+R is taken.", DEFAULT_SHORTCUT_ENABLED ? 1 : 0,
         Config::Values::SIntValueOptions{.min = 0, .max = 1});
     m_chrome = makeShared<Config::Values::CStringValue>(
         "plugin:radiant:chrome", "Overlay chrome preset: auto, radiant, native, flat, or omarchy.", "auto");

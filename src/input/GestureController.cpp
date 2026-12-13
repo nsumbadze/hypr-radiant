@@ -1,4 +1,5 @@
 #include <hypr-radiant/input/GestureController.hpp>
+#include <hypr-radiant/config/Config.hpp>
 
 #include <hyprland/src/event/EventBus.hpp>
 
@@ -19,8 +20,8 @@ void GestureController::install(Callbacks callbacks) {
     m_beginListener = Event::bus()->m_events.gesture.swipe.begin.listen([this](IPointer::SSwipeBeginEvent event, Event::SCallbackInfo&) {
         if (!m_enabled || !m_enabled())
             return;
-        m_tracker.begin(event.fingers, m_overviewActive && m_overviewActive(), m_shelfVisible && m_shelfVisible(), m_fingers ? m_fingers() : 3,
-            m_distance ? m_distance() : 300.0);
+        m_tracker.begin(event.fingers, m_overviewActive && m_overviewActive(), m_shelfVisible && m_shelfVisible(), m_fingers ? m_fingers() : DEFAULT_GESTURE_FINGERS,
+            m_distance ? m_distance() : DEFAULT_GESTURE_DISTANCE);
     });
     m_updateListener = Event::bus()->m_events.gesture.swipe.update.listen([this](IPointer::SSwipeUpdateEvent event, Event::SCallbackInfo& info) {
         const auto state = m_tracker.update(event.delta.x, event.delta.y, event.timeMs);
