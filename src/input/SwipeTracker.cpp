@@ -6,12 +6,12 @@
 
 namespace hypr_radiant {
 
-void SwipeTracker::begin(std::uint32_t fingers, bool overviewActive, bool shelfVisible, int requiredFingers, double distance) {
+void SwipeTracker::begin(std::uint32_t fingers, bool overviewActive, bool shelfVisible, int requiredFingers, double distance, bool enabled) {
     reset();
-    if (fingers != static_cast<std::uint32_t>(requiredFingers))
+    m_overviewActive = overviewActive;
+    if (!enabled || fingers != static_cast<std::uint32_t>(requiredFingers))
         return;
     m_tracking = true;
-    m_overviewActive = overviewActive;
     m_shelfVisible = shelfVisible;
     m_distance = std::max(1.0, distance);
 }
