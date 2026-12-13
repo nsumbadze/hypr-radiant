@@ -65,6 +65,7 @@ class RadiantConfig {
     [[nodiscard]] int             borderSizeOverride() const;
     [[nodiscard]] std::optional<RadiantRgba> borderColorOverride() const;
     [[nodiscard]] EffectsMode     effectsMode() const;
+    [[nodiscard]] double          fontScale() const;
     [[nodiscard]] double          spacing() const;
     [[nodiscard]] ShelfMode       shelfMode() const;
     [[nodiscard]] bool            allShelfTargets() const;
@@ -88,6 +89,7 @@ class RadiantConfig {
     SP<Config::Values::CIntValue>    m_borderSize;
     SP<Config::Values::CStringValue> m_borderColor;
     SP<Config::Values::CStringValue> m_effects;
+    SP<Config::Values::CFloatValue>  m_fontScale;
     SP<Config::Values::CFloatValue>  m_spacing;
     SP<Config::Values::CStringValue> m_shelf;
     SP<Config::Values::CStringValue> m_shelfNavigation;

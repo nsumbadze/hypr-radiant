@@ -56,6 +56,12 @@ void parseLine(PreferencesState& preferences, std::string_view line) {
             preferences.windowView = WindowViewPreference::Deck;
         else
             preferences.windowView = WindowViewPreference::Spatial;
+    } else if (key == "font_percent") {
+        preferences.fontPercent = 0;
+        for (int percent : FONT_PERCENTAGES) {
+            if (value == std::to_string(percent))
+                preferences.fontPercent = percent;
+        }
     } else if (key == "motion") {
         if (value == "snap" || value == "quattro")
             preferences.motion = MotionPreference::Quattro;
@@ -220,6 +226,7 @@ std::string serializePreferences(const PreferencesState& preferences) {
     return "# hypr-radiant preferences\n"
         "workspace_view = " + std::string{value(preferences.workspaceView)} + "\n"
         "window_view = " + std::string{value(preferences.windowView)} + "\n"
+        "font_percent = " + std::to_string(preferences.fontPercent) + "\n"
         "motion = " + std::string{value(preferences.motion)} + "\n"
         "chrome = " + std::string{value(preferences.chrome)} + "\n"
         "shelf = " + std::string{value(preferences.shelf)} + "\n"

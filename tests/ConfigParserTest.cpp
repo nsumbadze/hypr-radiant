@@ -180,6 +180,7 @@ void unregisteredConfigUsesCustomizationDefaults() {
     assert(config.borderSizeOverride() == -1);
     assert(!config.borderColorOverride());
     assert(config.effectsMode() == EffectsMode::Auto);
+    assert(config.fontScale() == 1.0);
     assert(config.spacing() == 1.0);
     assert(config.shelfMode() == ShelfMode::Auto);
     assert(!config.allShelfTargets());
@@ -202,6 +203,7 @@ void registersEveryPluginOptionBeforeRuntimeSetup() {
         "plugin:radiant:background_color",
         "plugin:radiant:foreground_color",
         "plugin:radiant:font_family",
+        "plugin:radiant:font_scale",
         "plugin:radiant:gesture_enabled",
         "plugin:radiant:gesture_fingers",
         "plugin:radiant:gesture_distance",
