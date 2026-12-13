@@ -186,6 +186,7 @@ Press `Ctrl+,` while the overview is open. The native Omarchy-style panel contro
 - In Stage, workspace bar: Config, Auto, Always, or Hidden
 - Arrow-key behavior: Config, List, or Spatial (independent of the window arrangement)
 - Default, Snap, Glitch, Lightcycle, Silk, Reduced, or Off overview animations
+- Font size from 75% to 200% in 25% steps, or Config to follow `font_scale`
 - Appearance: Config, Radiant, Match desktop, Square, or Omarchy
 - Any installed Omarchy theme for Radiant, without changing the desktop theme
 - App Exposé for the focused application
@@ -381,6 +382,7 @@ if hl.plugin.radiant then
                 background_color = "auto",
                 foreground_color = "auto",
                 font_family = "JetBrainsMono Nerd Font",
+                font_scale = 1.0,
                 shortcut_enabled = true,
                 gesture_enabled = true,
                 gesture_fingers = 4,
@@ -413,6 +415,7 @@ plugin {
         background_color = auto
         foreground_color = auto
         font_family = JetBrainsMono Nerd Font
+        font_scale = 1.0
         shortcut_enabled = true
         gesture_enabled = true
         gesture_fingers = 4
@@ -439,6 +442,7 @@ plugin {
 | `layout` | `stage`, `workspace_wall`, `carousel`, or `ribbon` |
 | `background_color`, `foreground_color` | `auto` follows the Omarchy theme, or set them yourself |
 | `font_family` | Interface font |
+| `font_scale` | Text size multiplier from `0.75` to `2.0` (default `1.0`). Choose **Config** under **Font size** to use this value, including fractional sizes such as `1.15`. |
 | `shortcut_enabled` | Register `SUPER+R`, then try `SUPER+A` if needed |
 | `gesture_enabled` | Trackpad swipe capture |
 | `gesture_fingers` | `4` (default) or `3` |
